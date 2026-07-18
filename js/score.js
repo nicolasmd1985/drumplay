@@ -20,9 +20,8 @@ class ScoreCanvas {
     this.impactX = 160;          // Fixed impact line position in pixels
     this.pixelsPerSecond = 260;  // Horizontal scroll speed multiplier
     
-    // Stave Coordinates (Full Dual 5-Line Staves with Zero Overlap)
-    this.staveTop1 = 70;         // Upper Stave Top (y = 70)
-    this.staveTop2 = 245;        // Lower Stave Top (y = 245)
+    // Stave Coordinates (Centered single 5-Line Stave)
+    this.staveTop1 = 140;        // Centered Stave Top (y = 140)
     this.staveLineSpacing = 16;  // Spacing between stave lines
     this.noteWidth = 28;
     this.noteHeight = 11;
@@ -75,19 +74,7 @@ class ScoreCanvas {
     }));
 
     // Populate Lower Stave (Direct Audio Transcriptions)
-    if (trackDataset.audio_transients && trackDataset.audio_transients.length > 0) {
-      this.audioTransients = trackDataset.audio_transients.map(n => ({
-        ...n,
-        timestamp_sec: n.timestamp_sec
-      }));
-    } else {
-      // Create contrast audio track from physical drum hits
-      this.audioTransients = this.notes.filter(n => n.pad_code === 'SNARE' || n.pad_code === 'KICK' || n.pad_code === 'RIDE' || n.pad_code === 'CRASH').map(n => ({
-        ...n,
-        color: '#f59e0b',
-        timestamp_sec: n.timestamp_sec
-      }));
-    }
+    this.audioTransients = [];
 
     this.bpm = trackDataset.bpm || 120;
     this.durationSec = trackDataset.duration_sec || (this.notes.length ? this.notes[this.notes.length - 1].timestamp_sec + 2 : 60);
@@ -138,16 +125,12 @@ class ScoreCanvas {
     }
 
     this.drawBackground();
-    this.drawStave(this.staveTop1, 'PENTAGRAMA 1: PARTITURA OFICIAL VERIFICADA (SONGSTERR / MIDI)', '#06b6d4');
-    this.drawStave(this.staveTop2, 'PENTAGRAMA 2: ONDAS SONORAS DE BATERÍA REAL (DSP REAL DE MP3)', '#f59e0b');
+    this.drawStave(this.staveTop1, 'PARTITURA OFICIAL VERIFICADA (SONGSTERR / MIDI)', '#06b6d4');
     this.drawMeasureGrid();
     if (this.loopEnabled) this.drawLoopRegion();
     
     // Draw Upper Stave Notes (Songsterr Score - Cyan Shifted by Sync Offset)
     this.drawStaveNotes(this.notes, this.staveTop1, effectiveTimeSec);
-    
-    // Draw Lower Stave Notes (Raw MP3 Audio Hits - Real Waveform Time)
-    this.drawStaveNotes(this.audioTransients, this.staveTop2, currentTimeSec, '#f59e0b');
     
     this.drawImpactLine();
   }
@@ -166,7 +149,7 @@ class ScoreCanvas {
     // Track Header Badge (Positioned safely above top cymbal line)
     ctx.font = '700 11px "Outfit", sans-serif';
     ctx.fillStyle = labelColor;
-    ctx.fillText(labelText, 15, staveTopY - 22);
+    ctx.fillText(labelText, 15, staveTopY - 32);
 
     // 5 Horizontal Stave Lines
     for (let i = 0; i < 5; i++) {
@@ -212,7 +195,6 @@ class ScoreCanvas {
         ctx.stroke();
 
         ctx.fillText(`M${m + 1}`, x + 5, this.staveTop1 - 10);
-        ctx.fillText(`M${m + 1}`, x + 5, this.staveTop2 - 10);
       }
     }
   }
@@ -261,18 +243,6 @@ class ScoreCanvas {
       ctx.arc(this.impactX, y, 5, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#06b6d4';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-    }
-
-    // Draw Impact Line Nodes on Stave 2
-    for (let i = 0; i <= 5; i++) {
-      const y = this.staveTop2 + (i * this.staveLineSpacing);
-      ctx.fillStyle = 'rgba(245, 158, 11, 0.4)';
-      ctx.beginPath();
-      ctx.arc(this.impactX, y, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
