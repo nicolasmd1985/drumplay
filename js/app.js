@@ -99,8 +99,87 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (currentTrackData.tracks && currentTrackData.tracks.backing_track_audio) {
         await audio.loadAudioFromUrl(currentTrackData.tracks.backing_track_audio);
       }
+      updateTrackSelectorUI();
     } catch (e) {
       console.warn("Could not load demo/tracks.json:", e);
+    }
+  }
+
+  // Helper to handle the drum track selection dropdown
+  function updateTrackSelectorUI() {
+    const selectorContainer = document.getElementById('trackSelectorContainer');
+    const trackSelector = document.getElementById('drumTrackSelector');
+    
+    if (!selectorContainer || !trackSelector) return;
+    
+    if (currentTrackData && currentTrackData.available_tracks && currentTrackData.available_tracks.length > 1) {
+      // Clear options
+      trackSelector.innerHTML = '';
+      
+      // Populate options
+      currentTrackData.available_tracks.forEach(track => {
+        const option = document.createElement('option');
+        option.value = track.index;
+        option.textContent = track.name;
+        if (track.index === currentTrackData.selected_track_index) {
+          option.selected = true;
+        }
+        trackSelector.appendChild(option);
+      });
+      
+      selectorContainer.style.display = 'flex';
+      
+      // Bind event listener
+      trackSelector.onchange = async (e) => {
+        const selectedIndex = parseInt(e.target.value);
+        if (isNaN(selectedIndex)) return;
+        
+        try {
+          trackSelector.disabled = true;
+          if (songTitleElem) songTitleElem.textContent = "Cambiando partitura...";
+          
+          const cleanName = currentTrackData.clean_name || currentTrackData.title.split(' by ')[0].trim();
+          
+          const backendPort = 5000;
+          const backendHost = `http://${window.location.hostname}:${backendPort}`;
+          
+          const response = await fetch(`${backendHost}/api/switch-track`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              song_name: cleanName,
+              track_index: selectedIndex
+            })
+          });
+          
+          if (!response.ok) {
+            const errData = await response.json();
+            throw new Error(errData.error || 'Failed to switch track');
+          }
+          
+          // Load new track dataset
+          const updatedTrackData = await response.json();
+          currentTrackData = updatedTrackData;
+          
+          // Refresh Canvas & Title
+          if (songTitleElem) songTitleElem.textContent = currentTrackData.title;
+          if (songArtistElem) songArtistElem.textContent = `${currentTrackData.artist} • ${currentTrackData.bpm} BPM (${currentTrackData.total_notes} notas)`;
+          
+          scoreCanvas.loadTrackData(currentTrackData);
+          traditionalScore.renderTrack(currentTrackData);
+          
+        } catch (err) {
+          alert(`Error al cambiar de partitura: ${err.message}`);
+          // Reset selector value
+          trackSelector.value = currentTrackData.selected_track_index;
+        } finally {
+          trackSelector.disabled = false;
+        }
+      };
+    } else {
+      selectorContainer.style.display = 'none';
     }
   }
 
@@ -333,6 +412,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           
           scoreCanvas.loadTrackData(currentTrackData);
           traditionalScore.renderTrack(currentTrackData);
+          updateTrackSelectorUI();
 
           // Force player timeline/playhead offset sync
           currentSyncOffsetMs = 0;
@@ -365,6 +445,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (songArtistElem) songArtistElem.textContent = `${currentTrackData.artist} • ${currentTrackData.bpm} BPM`;
           scoreCanvas.loadTrackData(currentTrackData);
           traditionalScore.renderTrack(currentTrackData);
+          updateTrackSelectorUI();
           setUploadLoading(true, "✅ ¡Transcripción cliente generada con éxito!", 100);
         } catch (clientErr) {
           console.error("Client fallback error:", clientErr);

@@ -176,146 +176,164 @@ def scrape_songsterr_score(song_query):
             track_data = json.loads(cdn_json_str)
             
             # 5. Parse measures, automations, and generate notes
-            measures = track_data.get("measures", [])
-            automations = track_data.get("automations", {}).get("tempo", [])
-            automations.sort(key=lambda x: (x["measure"], x["position"]))
+            notes, song_bpm = parse_songsterr_measures(track_data, initial_bpm=120.0)
             
-            # BPM extraction
-            song_bpm = 120.0
-            if len(automations) > 0:
-                song_bpm = float(automations[0]["bpm"])
-                
-            print(f"[✓] Parsed {len(measures)} measures, dynamic initial BPM: {song_bpm}")
-            
-            def get_tempo_at(m_idx, pos):
-                active_bpm = song_bpm
-                for auto in automations:
-                    if auto["measure"] < m_idx:
-                        active_bpm = float(auto["bpm"])
-                    elif auto["measure"] == m_idx and auto["position"] <= pos:
-                        active_bpm = float(auto["bpm"])
-                    else:
-                        break
-                return active_bpm
-                
-            notes = []
-            accumulated_time = 0.0
-            current_sig = [4, 4]
-            seen_notes = set()
-            
-            for m_idx, measure in enumerate(measures):
-                if "signature" in measure:
-                    current_sig = measure["signature"]
+            # Extract list of available drum tracks
+            available_tracks = []
+            for idx, track in enumerate(tracks):
+                track_name = str(track.get("name", "")).lower()
+                instrument = str(track.get("instrument", "")).lower()
+                if "drum" in track_name or "drum" in instrument or "percussion" in track_name:
+                    available_tracks.append({
+                        "index": idx,
+                        "name": track.get("name") or track.get("instrument") or f"Track {idx}"
+                    })
                     
-                measure_len_whole = current_sig[0] / current_sig[1]
-                
-                # Check dynamic tempo changes inside the measure
-                measure_autos = [a for a in automations if a["measure"] == m_idx and 0 < a["position"] < measure_len_whole]
-                measure_autos.sort(key=lambda x: x["position"])
-                
-                measure_duration = 0.0
-                curr_pos = 0.0
-                curr_bpm = get_tempo_at(m_idx, 0.0)
-                
-                for auto in measure_autos:
-                    segment_len = auto["position"] - curr_pos
-                    measure_duration += segment_len * (240.0 / curr_bpm)
-                    curr_pos = auto["position"]
-                    curr_bpm = float(auto["bpm"])
-                    
-                segment_len = measure_len_whole - curr_pos
-                measure_duration += segment_len * (240.0 / curr_bpm)
-                
-                measure_start_time = accumulated_time
-                
-                for voice_idx, voice in enumerate(measure.get("voices", [])):
-                    beat_pos_whole = 0.0
-                    for beat_idx, beat in enumerate(voice.get("beats", [])):
-                        beat_duration = beat["duration"][0] / beat["duration"][1]
-                        
-                        # Integrate time offset
-                        beat_time_offset = 0.0
-                        curr_p = 0.0
-                        curr_b = get_tempo_at(m_idx, 0.0)
-                        
-                        for auto in measure_autos:
-                            if auto["position"] < beat_pos_whole:
-                                seg = auto["position"] - curr_p
-                                beat_time_offset += seg * (240.0 / curr_b)
-                                curr_p = auto["position"]
-                                curr_b = float(auto["bpm"])
-                            else:
-                                break
-                                
-                        seg = beat_pos_whole - curr_p
-                        beat_time_offset += seg * (240.0 / curr_b)
-                        
-                        absolute_beat_time = measure_start_time + beat_time_offset
-                        
-                        for note in beat.get("notes", []):
-                            fret = note.get("fret")
-                            if fret is not None:
-                                midi_note = fret
-                                if fret in [91, 87]:
-                                    midi_note = 38
-                                    
-                                pad_info = ALESIS_NITRO_MAP.get(midi_note, None)
-                                if not pad_info:
-                                    # Basic fallbacks
-                                    if midi_note in [35, 36]: pad_info = ALESIS_NITRO_MAP[36]
-                                    elif midi_note in [37, 38, 40]: pad_info = ALESIS_NITRO_MAP[38]
-                                    elif midi_note in [42, 44, 46]: pad_info = ALESIS_NITRO_MAP[42]
-                                    elif midi_note in [47, 48]: pad_info = ALESIS_NITRO_MAP[48]
-                                    elif midi_note in [45]: pad_info = ALESIS_NITRO_MAP[45]
-                                    elif midi_note in [41, 43]: pad_info = ALESIS_NITRO_MAP[43]
-                                    elif midi_note in [49, 52, 55, 57]: pad_info = ALESIS_NITRO_MAP[49]
-                                    elif midi_note in [51, 53, 59]: pad_info = ALESIS_NITRO_MAP[51]
-                                    
-                                if pad_info:
-                                    # Prevent duplicate notes at same timestamp and midi note
-                                    note_key = (round(absolute_beat_time, 3), midi_note)
-                                    if note_key in seen_notes:
-                                        continue
-                                    seen_notes.add(note_key)
-                                    
-                                    notes.append({
-                                        "id": len(notes) + 1,
-                                        "timestamp_sec": round(absolute_beat_time, 3),
-                                        "timestamp_ms": round(absolute_beat_time * 1000.0, 2),
-                                        "midi_note": midi_note,
-                                        "pad_code": pad_info["code"],
-                                        "pad_name": pad_info["name"],
-                                        "velocity": 95,
-                                        "stave_line": pad_info["line"],
-                                        "color": pad_info["color"]
-                                    })
-                                    
-                        beat_pos_whole += beat_duration
-                accumulated_time += measure_duration
-                
-            notes.sort(key=lambda x: x["timestamp_sec"])
-            for i, n in enumerate(notes):
-                n["id"] = i + 1
-                
             print(f"[✓] Successfully parsed {len(notes)} drum notes from Songsterr CDN.")
             browser.close()
-            return notes, song_bpm, f"{song_title} by {song_artist}"
+            return notes, song_bpm, f"{song_title} by {song_artist}", available_tracks, drum_track_idx, song_id, revision_id, image_hash
             
         except Exception as e:
             print("[!] Error in Songsterr pipeline:", e)
             browser.close()
             raise e
 
+def parse_songsterr_measures(track_data, initial_bpm=120.0):
+    measures = track_data.get("measures", [])
+    automations = track_data.get("automations", {}).get("tempo", [])
+    automations.sort(key=lambda x: (x["measure"], x["position"]))
+    
+    song_bpm = initial_bpm
+    if len(automations) > 0:
+        song_bpm = float(automations[0]["bpm"])
+        
+    def get_tempo_at(m_idx, pos):
+        active_bpm = song_bpm
+        for auto in automations:
+            if auto["measure"] < m_idx:
+                active_bpm = float(auto["bpm"])
+            elif auto["measure"] == m_idx and auto["position"] <= pos:
+                active_bpm = float(auto["bpm"])
+            else:
+                break
+        return active_bpm
+        
+    notes = []
+    accumulated_time = 0.0
+    current_sig = [4, 4]
+    seen_notes = set()
+    
+    for m_idx, measure in enumerate(measures):
+        if "signature" in measure:
+            current_sig = measure["signature"]
+            
+        measure_len_whole = current_sig[0] / current_sig[1]
+        
+        # Check dynamic tempo changes inside the measure
+        measure_autos = [a for a in automations if a["measure"] == m_idx and 0 < a["position"] < measure_len_whole]
+        measure_autos.sort(key=lambda x: x["position"])
+        
+        measure_duration = 0.0
+        curr_pos = 0.0
+        curr_bpm = get_tempo_at(m_idx, 0.0)
+        
+        for auto in measure_autos:
+            segment_len = auto["position"] - curr_pos
+            measure_duration += segment_len * (240.0 / curr_bpm)
+            curr_pos = auto["position"]
+            curr_bpm = float(auto["bpm"])
+            
+        segment_len = measure_len_whole - curr_pos
+        measure_duration += segment_len * (240.0 / curr_bpm)
+        
+        measure_start_time = accumulated_time
+        
+        for voice_idx, voice in enumerate(measure.get("voices", [])):
+            beat_pos_whole = 0.0
+            for beat_idx, beat in enumerate(voice.get("beats", [])):
+                beat_duration = beat["duration"][0] / beat["duration"][1]
+                
+                # Integrate time offset
+                beat_time_offset = 0.0
+                curr_p = 0.0
+                curr_b = get_tempo_at(m_idx, 0.0)
+                
+                for auto in measure_autos:
+                    if auto["position"] < beat_pos_whole:
+                        seg = auto["position"] - curr_p
+                        beat_time_offset += seg * (240.0 / curr_b)
+                        curr_p = auto["position"]
+                        curr_b = float(auto["bpm"])
+                    else:
+                        break
+                        
+                seg = beat_pos_whole - curr_p
+                beat_time_offset += seg * (240.0 / curr_b)
+                
+                absolute_beat_time = measure_start_time + beat_time_offset
+                
+                for note in beat.get("notes", []):
+                    fret = note.get("fret")
+                    if fret is not None:
+                        midi_note = fret
+                        if fret in [91, 87]:
+                            midi_note = 38
+                            
+                        pad_info = ALESIS_NITRO_MAP.get(midi_note, None)
+                        if not pad_info:
+                            # Basic fallbacks
+                            if midi_note in [35, 36]: pad_info = ALESIS_NITRO_MAP[36]
+                            elif midi_note in [37, 38, 40]: pad_info = ALESIS_NITRO_MAP[38]
+                            elif midi_note in [42, 44, 46]: pad_info = ALESIS_NITRO_MAP[42]
+                            elif midi_note in [47, 48]: pad_info = ALESIS_NITRO_MAP[48]
+                            elif midi_note in [45]: pad_info = ALESIS_NITRO_MAP[45]
+                            elif midi_note in [41, 43]: pad_info = ALESIS_NITRO_MAP[43]
+                            elif midi_note in [49, 52, 55, 57]: pad_info = ALESIS_NITRO_MAP[49]
+                            elif midi_note in [51, 53, 59]: pad_info = ALESIS_NITRO_MAP[51]
+                            
+                        if pad_info:
+                            # Prevent duplicate notes at same timestamp and midi note
+                            note_key = (round(absolute_beat_time, 3), midi_note)
+                            if note_key in seen_notes:
+                                continue
+                            seen_notes.add(note_key)
+                            
+                            notes.append({
+                                "id": len(notes) + 1,
+                                "timestamp_sec": round(absolute_beat_time, 3),
+                                "timestamp_ms": round(absolute_beat_time * 1000.0, 2),
+                                "midi_note": midi_note,
+                                "pad_code": pad_info["code"],
+                                "pad_name": pad_info["name"],
+                                "velocity": 95,
+                                "stave_line": pad_info["line"],
+                                "color": pad_info["color"]
+                            })
+                            
+                beat_pos_whole += beat_duration
+        accumulated_time += measure_duration
+        
+    notes.sort(key=lambda x: x["timestamp_sec"])
+    for i, n in enumerate(notes):
+        n["id"] = i + 1
+        
+    return notes, song_bpm
+
 def auto_find_and_parse_score(filename_or_title, dest_folder):
     """
     Exposes a unified interface to search, download and parse Songsterr tab directly.
     """
-    raw_notes, song_bpm, song_title = scrape_songsterr_score(filename_or_title)
+    raw_notes, song_bpm, song_title, available_tracks, selected_track_idx, song_id, revision_id, image_hash = scrape_songsterr_score(filename_or_title)
     
     return {
         "success": True,
         "notes": raw_notes,
         "bpm": song_bpm,
         "title": song_title,
+        "available_tracks": available_tracks,
+        "selected_track_index": selected_track_idx,
+        "song_id": song_id,
+        "revision_id": revision_id,
+        "image_hash": image_hash,
         "source": "Official Songsterr Tab (Playwright CDN)"
     }

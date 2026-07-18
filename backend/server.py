@@ -13,11 +13,12 @@ import sys
 import json
 import uuid
 import argparse
+import requests
 from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 
 from process_song import parse_midi_file, separate_stems_demucs, transcribe_drums_omnizart, ALESIS_NITRO_MAP
-from midi_search import auto_find_and_parse_score, clean_song_query
+from midi_search import auto_find_and_parse_score, clean_song_query, parse_songsterr_measures
 from songsterr_score_extractor import parse_guitarpro_file
 from cross_correlation_sync import fast_cross_correlation_sync
 from percussion_dsp_transcriber import direct_audio_dsp_transcribe
@@ -121,6 +122,11 @@ def process_song_endpoint():
         raw_notes = score_result["notes"]
         gp_bpm = score_result["bpm"]
         song_title = score_result["title"]
+        available_tracks = score_result["available_tracks"]
+        selected_track_idx = score_result["selected_track_index"]
+        song_id = score_result["song_id"]
+        revision_id = score_result["revision_id"]
+        image_hash = score_result["image_hash"]
     except Exception as e:
         print(f"[!] Critical Error in auto-download/parse pipeline: {e}")
         return jsonify({"error": f"Error al buscar o descargar la partitura original: {str(e)}"}), 500
@@ -151,7 +157,13 @@ def process_song_endpoint():
             "backing_track_audio": f"/api/audio/{audio_filename}"
         },
         "notes": synced_notes,
-        "audio_transients": audio_dsp_notes
+        "audio_transients": audio_dsp_notes,
+        "available_tracks": available_tracks,
+        "selected_track_index": selected_track_idx,
+        "song_id": song_id,
+        "revision_id": revision_id,
+        "image_hash": image_hash,
+        "clean_name": clean_name
     }
 
     # FORZAR ESCRITURA FÍSICA: Sobrescribir demo/tracks.json
@@ -165,7 +177,6 @@ def process_song_endpoint():
 
     # Guardar copia en uploads/
     try:
-        clean_name = os.path.splitext(raw_audio_name)[0]
         song_json_name = f"{clean_name}.json"
         song_json_path = os.path.join(UPLOAD_FOLDER, song_json_name)
         with open(song_json_path, "w", encoding="utf-8") as tf:
@@ -176,6 +187,78 @@ def process_song_endpoint():
 
     print(f"[✓] PLAYWRIGHT PROCESS COMPLETE: Upper Stave = {len(synced_notes)} notes, Lower Stave = {len(audio_dsp_notes)} audio notes")
     return jsonify(resp_data)
+
+@app.route('/api/switch-track', methods=['POST'])
+def switch_track_endpoint():
+    data = request.json or {}
+    clean_name = data.get("song_name")
+    track_index = data.get("track_index")
+    
+    if not clean_name or track_index is None:
+        return jsonify({"error": "Faltan parámetros obligatorios: song_name y track_index."}), 400
+        
+    json_path = os.path.join(UPLOAD_FOLDER, f"{clean_name}.json")
+    if not os.path.exists(json_path):
+        return jsonify({"error": f"No se encontró el archivo de audio procesado para '{clean_name}'."}), 404
+        
+    try:
+        with open(json_path, 'r', encoding='utf-8') as f:
+            cached_data = json.load(f)
+            
+        song_id = cached_data.get("song_id")
+        revision_id = cached_data.get("revision_id")
+        image_hash = cached_data.get("image_hash")
+        gp_bpm = cached_data.get("bpm")
+        audio_url = cached_data.get("tracks", {}).get("backing_track_audio", "")
+        audio_file_name = audio_url.split('/')[-1] if '/' in audio_url else ""
+        audio_path = os.path.join(UPLOAD_FOLDER, audio_file_name)
+        
+        if not song_id or not revision_id or not image_hash or not audio_file_name:
+            return jsonify({"error": "El archivo de caché no contiene los metadatos necesarios."}), 400
+            
+        print(f"[*] Switching track for '{clean_name}' to index {track_index}...")
+        
+        # 1. Fetch requested track JSON from Cloudfront CDN
+        cdn_url = f"https://dqsljvtekg760.cloudfront.net/{song_id}/{revision_id}/{image_hash}/{track_index}.json"
+        
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        }
+        resp = requests.get(cdn_url, headers=headers, timeout=15)
+        if resp.status_code != 200:
+            return jsonify({"error": f"Error al descargar las notas de la CDN de Songsterr (Status {resp.status_code})."}), 500
+            
+        track_data = resp.json()
+        
+        # 2. Parse measures and notes
+        raw_notes, song_bpm = parse_songsterr_measures(track_data, gp_bpm)
+        
+        # 3. Re-run alignment and snapping
+        synced_notes, match_score_pct, lag_ms, _ = fast_cross_correlation_sync(raw_notes, audio_path, song_bpm)
+        synced_notes, snapped_count = hybrid_ensemble_snap(synced_notes, audio_path, max_snap_window_sec=0.04)
+        
+        # 4. Update cached data
+        cached_data["notes"] = synced_notes
+        cached_data["total_notes"] = len(synced_notes)
+        cached_data["match_score_pct"] = match_score_pct
+        cached_data["applied_lag_ms"] = lag_ms
+        cached_data["selected_track_index"] = track_index
+        
+        # Write back to cache
+        with open(json_path, 'w', encoding='utf-8') as f:
+            json.dump(cached_data, f, indent=2, ensure_ascii=False)
+            
+        # Overwrite demo/tracks.json
+        demo_tracks_path = os.path.abspath("demo/tracks.json")
+        with open(demo_tracks_path, "w", encoding="utf-8") as tf:
+            json.dump(cached_data, tf, indent=2, ensure_ascii=False)
+            
+        print(f"[✓] Track switched successfully. New notes count: {len(synced_notes)}")
+        return jsonify(cached_data)
+        
+    except Exception as e:
+        print(f"[!] Error switching track: {e}")
+        return jsonify({"error": f"Error al cambiar de pista: {str(e)}"}), 500
 
 @app.route('/api/audio/<filename>', methods=['GET'])
 def serve_audio(filename):

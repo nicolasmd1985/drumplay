@@ -126,6 +126,13 @@
           <div class="song-info">
             <h2 id="songTitle">Funk Rock Practice Pattern</h2>
             <p id="songArtist">Patrón de Demostración para Batería • 120 BPM (Alesis Nitro Mesh)</p>
+            <!-- Drum Track Dropdown Selector (Initially hidden) -->
+            <div id="trackSelectorContainer" style="display: none; align-items: center; gap: 8px; margin-top: 8px;">
+              <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">Partitura:</span>
+              <select id="drumTrackSelector" style="background: #111827; border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 6px; padding: 4px 10px; font-size: 0.75rem; cursor: pointer; outline: none; transition: border-color 0.2s; font-family: 'Outfit', sans-serif;">
+                <!-- Dynamically populated -->
+              </select>
+            </div>
           </div>
 
           <div class="score-stats">
