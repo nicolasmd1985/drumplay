@@ -128,17 +128,41 @@ def scrape_songsterr_score(song_query):
                 
             print(f"[✓] Extracted: revisionId={revision_id}, image={image_hash}, tracksCount={len(tracks)}")
             
-            # 3. Find target drum track index
-            drum_track_idx = None
+            # 3. Find target drum track index using smart ranking
+            candidates = []
             for idx, track in enumerate(tracks):
                 track_name = str(track.get("name", "")).lower()
                 instrument = str(track.get("instrument", "")).lower()
-                if "drum" in track_name or "drum" in instrument or "percussion" in track_name:
-                    drum_track_idx = idx
-                    print(f"[✓] Drum track identified at index {idx}: '{track.get('name')}'")
-                    break
+                
+                is_drum_inst = "drum" in instrument or "drum" in track_name
+                is_perc = "percussion" in track_name or "percussion" in instrument or "perc" in track_name
+                
+                if is_drum_inst or is_perc:
+                    # Check for negative/auxiliary keywords
+                    exclude_keywords = ["turntable", "scratch", "sample", "synth", "programmed", "loop", "aux", "click", "effect", "sfx"]
+                    is_auxiliary = any(kw in track_name or kw in instrument for kw in exclude_keywords)
                     
-            if drum_track_idx is None:
+                    score = 0
+                    if is_drum_inst and not is_auxiliary:
+                        # Highest priority: drum instrument, not auxiliary
+                        if "kit" in track_name or "drumset" in track_name or "set" in track_name:
+                            score = 4
+                        else:
+                            score = 3
+                    elif is_drum_inst and is_auxiliary:
+                        score = 2
+                    elif is_perc:
+                        score = 1
+                        
+                    candidates.append((score, idx, track))
+            
+            # Sort candidates by score descending, then by index ascending
+            candidates.sort(key=lambda x: (-x[0], x[1]))
+            
+            if candidates:
+                best_score, drum_track_idx, target_track = candidates[0]
+                print(f"[✓] Drum track identified at index {drum_track_idx} (Score {best_score}): '{target_track.get('name')}'")
+            else:
                 drum_track_idx = len(tracks) - 1
                 print(f"[!] Warning: No drum track found explicitly. Using fallback track index {drum_track_idx}")
                 
