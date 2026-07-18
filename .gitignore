@@ -1,0 +1,36 @@
+# Entorno virtual y dependencias de Python
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Carpetas de datos y cargas dinámicas (Caché y Archivos de Audio pesados)
+uploads/
+output/
+demo/tracks.json
+
+# Archivos de audio y partituras binarias en la raíz
+*.mp3
+*.wav
+*.mid
+*.midi
+*.gpx
+*.gp3
+*.gp4
+*.gp5
+*.gp
+
+# Archivos temporales y de logs
+*.log
+.system_generated/
+.antigravityignore
+
+# Configuraciones del IDE y sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

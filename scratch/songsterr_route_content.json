@@ -1,0 +1,13 @@
+{
+  "page": "tab",
+  "params": {
+    "partInstrument": "drum",
+    "songId": 11194,
+    "partId": null,
+    "partIds": [],
+    "revisionId": null,
+    "notationMode": "tab",
+    "contentMode": "tab"
+  },
+  "isPanel": false
+}

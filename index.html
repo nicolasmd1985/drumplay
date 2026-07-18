@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DrumPlay MVP - Plataforma Interactiva para Batería Electrónica (Alesis Nitro Mesh)</title>
+  
+  <!-- Google Fonts & Modern Design System -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- Header / Navbar -->
+  <header class="header">
+    <div class="logo-container">
+      <div class="logo-icon">🥁</div>
+      <h1>DrumPlay</h1>
+      <span class="tag">ALESIS EDITION</span>
+    </div>
+
+    <div class="header-actions">
+      <div class="midi-status-badge" id="midiStatusBadge">
+        <div class="midi-status-dot"></div>
+        <span id="midiStatusText">Connecting MIDI...</span>
+      </div>
+
+      <button class="btn btn-primary" id="loadTrackBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Cargar Canción (.mp3/.wav/.json)
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <div class="app-container">
+
+    <!-- Top Control Bar (Practice, Sync Tools & Timeline Progress Bar) -->
+    <div class="control-bar">
+      <!-- Playback Controls -->
+      <div class="control-group">
+        <button class="btn btn-primary" id="playPauseBtn">
+          <span>▶</span> Play
+        </button>
+        <button class="btn" id="rewindBtn" title="Reiniciar canción">
+          ↺
+        </button>
+      </div>
+
+      <!-- Playback Progress Bar Strip (Interactive Timeline) -->
+      <div class="progress-container">
+        <div class="progress-bar" id="progressBar" title="Haz clic para avanzar/retroceder en la canción">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="time-display" id="timeDisplay">0:00 / 0:00</div>
+      </div>
+
+      <!-- Time Stretching Speed Selector -->
+      <div class="control-group">
+        <span class="control-label">Velocidad:</span>
+        <div class="speed-buttons">
+          <button class="speed-btn" data-speed="0.5">50%</button>
+          <button class="speed-btn" data-speed="0.75">75%</button>
+          <button class="speed-btn" data-speed="0.9">90%</button>
+          <button class="speed-btn active" data-speed="1.0">100%</button>
+          <button class="speed-btn" data-speed="1.25">125%</button>
+        </div>
+      </div>
+
+      <!-- Live Sync / Delay Offset Adjustment & Macro Slider -->
+      <div class="control-group" style="border-left: 1px solid var(--border-color); padding-left: 0.8rem;">
+        <span class="control-label" style="color: var(--accent-cyan);">Sincro / Offset:</span>
+        <div class="speed-buttons">
+          <button class="speed-btn sync-btn" data-nudge="-2000">-2.0s</button>
+          <button class="speed-btn sync-btn" data-nudge="-1000">-1.0s</button>
+          <button class="speed-btn sync-btn" data-nudge="-500">-500ms</button>
+          <button class="speed-btn sync-btn" data-nudge="-100">-100ms</button>
+          <span id="syncOffsetDisplay" style="font-size: 0.8rem; font-family: monospace; font-weight: 700; padding: 0 6px; color: var(--accent-cyan); background: rgba(6,182,212,0.15); border-radius: 4px; border: 1px solid rgba(6,182,212,0.4);">0.0s</span>
+          <button class="speed-btn sync-btn" data-nudge="+100">+100ms</button>
+          <button class="speed-btn sync-btn" data-nudge="+500">+500ms</button>
+          <button class="speed-btn sync-btn" data-nudge="+1000">+1.0s</button>
+          <button class="speed-btn sync-btn" data-nudge="+2000">+2.0s</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; margin-left: 6px;">
+          <input type="range" id="syncSlider" min="-10" max="10" step="0.1" value="0" style="width: 90px; accent-color: var(--accent-cyan); cursor: pointer;" title="Deslizador en vivo de desfase">
+        </div>
+      </div>
+
+      <!-- Practice Modes -->
+      <div class="control-group">
+        <span class="control-label">Modo:</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="waitModeToggle">
+          <div class="slider-track"><div class="slider-thumb"></div></div>
+          Espera por Nota
+        </label>
+
+        <label class="toggle-switch" style="margin-left: 8px;">
+          <input type="checkbox" id="loopToggle">
+          <div class="slider-track"><div class="slider-thumb"></div></div>
+          Bucle (Loop)
+        </label>
+
+        <label class="toggle-switch" style="margin-left: 8px;">
+          <input type="checkbox" id="metronomeToggle">
+          <div class="slider-track"><div class="slider-thumb"></div></div>
+          Metrónomo 🔔
+        </label>
+      </div>
+
+    </div>
+
+    <!-- Main Game Arena (Canvas Score + Virtual Drumkit) -->
+    <main class="game-arena">
+      
+      <!-- Left Side: Horizontal Canvas Score -->
+      <section class="canvas-card">
+        <div class="canvas-header">
+          <div class="song-info">
+            <h2 id="songTitle">Funk Rock Practice Pattern</h2>
+            <p id="songArtist">Patrón de Demostración para Batería • 120 BPM (Alesis Nitro Mesh)</p>
+          </div>
+
+          <div class="score-stats">
+            <div class="stat-item">
+              <div class="stat-value" id="scoreVal">0</div>
+              <div class="stat-label">PUNTOS</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value" id="comboVal">0x</div>
+              <div class="stat-label">COMBO</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value" id="accuracyVal">100%</div>
+              <div class="stat-label">PRECISIÓN</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HTML5 Canvas Viewport -->
+        <div class="canvas-wrapper">
+          <canvas id="scoreCanvas"></canvas>
+          <div class="feedback-overlay" id="feedbackOverlay"></div>
+        </div>
+      </section>
+
+      <!-- Right Side: Top-Down Virtual Drumkit View & Virtual Testing Pads -->
+      <section class="kit-card">
+        <div class="kit-card-header">
+          <h3>Kit Virtual (Feedback En Vivo)</h3>
+          <span class="badge" style="background: rgba(59, 130, 246, 0.2); color: #60a5fa; font-size: 0.65rem; padding: 2px 8px; border-radius: 4px;">ALESIS NITRO MESH</span>
+        </div>
+
+        <!-- SVG Top-Down Vector Diagram Container -->
+        <div id="drumKitSVGContainer" style="width: 100%; height: 260px; display: flex; align-items: center; justify-content: center;">
+          <!-- SVG kit dynamically rendered by js/drumkit.js -->
+        </div>
+
+        <!-- Alesis Pad Color Tokens Legend -->
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; width: 100%; font-size: 0.72rem; margin-top: 6px;">
+          <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#10B981;"></span>Bombo (Kick - 36)</div>
+          <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#EF4444;"></span>Caja (Snare - 38)</div>
+          <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3B82F6;"></span>Hi-Hat (42/46)</div>
+          <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#F59E0B;"></span>Toms 1-3 (48/45/43)</div>
+          <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#06B6D4;"></span>Crash (49)</div>
+          <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#EC4899;"></span>Ride (51/59)</div>
+        </div>
+
+        <!-- Virtual Testing Pads (Keyboard trigger buttons) -->
+        <div style="width: 100%; margin-top: 10px;">
+          <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 6px;">Pads de Prueba (Teclado: A,S,D,F,G,H,J,K):</div>
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;">
+            <button class="v-pad-btn" data-pad="KICK" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Kick (A)</button>
+            <button class="v-pad-btn" data-pad="SNARE" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Snare (S)</button>
+            <button class="v-pad-btn" data-pad="HH_CLOSED" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Hi-Hat (D)</button>
+            <button class="v-pad-btn" data-pad="TOM1" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Tom1 (F)</button>
+            <button class="v-pad-btn" data-pad="TOM2" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Tom2 (G)</button>
+            <button class="v-pad-btn" data-pad="TOM3" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Tom3 (H)</button>
+            <button class="v-pad-btn" data-pad="CRASH" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Crash (J)</button>
+            <button class="v-pad-btn" data-pad="RIDE" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Ride (K)</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Traditional Engraved Sheet Music Viewer (Notación Tradicional PAS - Formato Libro / PNG) -->
+    <section style="margin-top: 1rem;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
+        <h3 style="font-size: 1rem; color: #fff; display: flex; align-items: center; gap: 8px;">
+          🎼 Partitura Tradicional de Batería (Notación Estándar PAS - Formato Libro / PNG Original)
+        </h3>
+        <button class="btn" id="toggleSheetBtn" style="background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.4);">
+          Mostrar / Ocultar Partitura Tradicional
+        </button>
+      </div>
+      <div id="traditionalSheetContainer" style="display: block;"></div>
+    </section>
+
+  </div>
+
+  <!-- Song Processing & Upload Modal -->
+  <div class="modal-overlay" id="fileModal">
+    <div class="modal-card" style="background: #0e1320; border: 1px solid var(--border-highlight); border-radius: 20px; padding: 2rem; max-width: 520px; width: 92%; box-shadow: 0 20px 50px rgba(0,0,0,0.8); backdrop-filter: blur(20px);">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+        <h3 style="margin: 0; color: #fff; font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+          ⚡ Procesador IA y Sincronizador Backend
+        </h3>
+        <span class="tag">DTW Sync Engine</span>
+      </div>
+      
+      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 18px; line-height: 1.4;">
+        Sube tu canción (<strong>MP3/WAV</strong>) y el sistema descargará la partitura original en segundo plano mediante Playwright y la alineará al milisegundo.
+      </p>
+
+      <div class="dropzone" id="fileDropzone" style="border: 2px dashed rgba(6, 182, 212, 0.4); border-radius: 14px; padding: 2.2rem 1.5rem; text-align: center; cursor: pointer; background: rgba(6,182,212,0.03); transition: all 0.2s ease;">
+        <div style="font-size: 2.8rem; margin-bottom: 10px; filter: drop-shadow(0 0 10px rgba(6,182,212,0.5));">🎧</div>
+        <p style="font-size: 0.95rem; color: #fff; font-weight: 600; margin-bottom: 4px;">Arrastra tu canción aquí o <span style="color:var(--accent-cyan); text-decoration:underline;">Selecciona un Archivo</span></p>
+        <p style="font-size: 0.75rem; color: var(--text-muted);">Soporta MP3 y WAV</p>
+        <input type="file" id="fileInput" accept=".mp3,.wav,audio/*" style="display:none;">
+      </div>
+
+      <!-- Animated Processing Status Loader -->
+      <div class="processing-status" id="processingStatus" style="display:none; text-align: center; padding: 1.5rem 1rem; background: rgba(8,11,18,0.7); border-radius: 14px; border: 1px solid rgba(6,182,212,0.2);">
+        <div class="spinner-container" style="position: relative; width: 50px; height: 50px; margin: 0 auto 16px;">
+          <div class="spinner" style="width: 50px; height: 50px; border: 4px solid rgba(255,255,255,0.08); border-top-color: var(--accent-cyan); border-right-color: var(--accent-blue); border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+        </div>
+        <h4 style="color: #fff; font-size: 1rem; font-weight: 700; margin-bottom: 8px;">Procesando Pista de Batería...</h4>
+        <p id="processingStatusText" style="font-size: 0.85rem; color: var(--accent-cyan); font-weight: 600;">Consultando Songsterr Open Archive (s11194)...</p>
+        
+        <!-- Progress Bar Strip -->
+        <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; margin-top: 16px; overflow: hidden;">
+          <div id="processingProgressBar" style="width: 35%; height: 100%; background: linear-gradient(90deg, #2563eb, #06b6d4, #10b981); border-radius: 3px; animation: progressPulse 1.5s infinite alternate ease-in-out;"></div>
+        </div>
+      </div>
+
+      <!-- Checkbox to force re-processing and bypass cache -->
+      <div style="margin-top: 15px; margin-bottom: 5px; display: flex; align-items: center; gap: 8px;">
+        <input type="checkbox" id="forceReprocessCheckbox" style="cursor: pointer; accent-color: var(--accent-cyan); width: 16px; height: 16px;">
+        <label for="forceReprocessCheckbox" style="color: var(--text-muted); font-size: 0.8rem; cursor: pointer; user-select: none;">
+          Forzar reprocesamiento (ignorar caché de audio y partituras)
+        </label>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+        <button class="btn" id="closeModalBtn">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+
+  <style>
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+
+  <!-- Core Scripts -->
+  <script src="js/audio.js"></script>
+  <script src="js/midi.js"></script>
+  <script src="js/score.js"></script>
+  <script src="js/drumkit.js"></script>
+  <script src="js/traditional_score.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

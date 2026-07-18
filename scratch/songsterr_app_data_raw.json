@@ -1,0 +1,1598 @@
+{
+  "runningThunks": {},
+  "network": {
+    "online": true,
+    "onlineUpdatedAt": 1783641312691
+  },
+  "isTestMode": false,
+  "testMode": null,
+  "screen": {
+    "screen": "large",
+    "viewport": {
+      "width": 1070,
+      "height": 900
+    },
+    "biggerThenPhone": true,
+    "isSmall": false,
+    "isMedium": false,
+    "isLarge": true,
+    "isWide": false
+  },
+  "route": {
+    "page": "tab",
+    "params": {
+      "partInstrument": "drum",
+      "songId": 11194,
+      "partId": null,
+      "partIds": [],
+      "revisionId": null,
+      "notationMode": "tab",
+      "contentMode": "tab"
+    },
+    "isPanel": false
+  },
+  "query": {},
+  "routeContent": {
+    "page": "tab",
+    "params": {
+      "partInstrument": "drum",
+      "songId": 11194,
+      "partId": null,
+      "partIds": [],
+      "revisionId": null,
+      "notationMode": "tab",
+      "contentMode": "tab"
+    },
+    "isPanel": false
+  },
+  "queryContent": {},
+  "showroom": {
+    "panelSequence": -1,
+    "headerSequence": 0
+  },
+  "tempo": {
+    "tempo": {
+      "bpm": 72,
+      "type": 4,
+      "position": 0
+    }
+  },
+  "player": {
+    "audio": null,
+    "midi": null,
+    "userAudio": null,
+    "separatedAudio": null,
+    "instance": null,
+    "videoOpened": false,
+    "userAudioSelected": false,
+    "separatedAudioSelected": false,
+    "shouldPlay": false,
+    "canPlay": false,
+    "quickPlay": false,
+    "songId": 0,
+    "isLoopChanging": false,
+    "isCountin": false,
+    "isCountinBetweenLoops": false,
+    "isMetronome": false,
+    "metronomeType": "regular",
+    "metronomeVolume": 50,
+    "voiceMetronomeAvailable": false,
+    "type": "focus",
+    "pitchShift": 0,
+    "transposeNotation": 0,
+    "speed": 100,
+    "soundVolume": 100,
+    "muteSound": false,
+    "constraints": null,
+    "locks": [
+      "model"
+    ],
+    "playbackAvailable": true,
+    "webworkerOperational": true,
+    "partsToPlay": [],
+    "partsSolo": [],
+    "partsMute": [],
+    "partsToPlayPrev": [],
+    "partsSoloPrev": [],
+    "partsMutePrev": [],
+    "isLoading": true,
+    "previousPlayer": null,
+    "soundfont": null
+  },
+  "editorTransposeUI": {
+    "semitones": 0,
+    "isLiveTranspose": false
+  },
+  "video": {
+    "apiScriptLoaded": false,
+    "openedSync": false,
+    "syncRecording": false,
+    "current": null,
+    "currentVideoFullTitle": "",
+    "allVideos": [],
+    "loading": null,
+    "songId": 0,
+    "revisionId": 0,
+    "isFailed": false,
+    "isNetworkFailed": false,
+    "isNotFound": false,
+    "altVideoLoading": false,
+    "videoPlayerError": null,
+    "shouldAppear": false,
+    "showDelayedCross": false,
+    "videoPointsDiffBeforeList": [],
+    "videoPointsDiffBefore": null,
+    "videoPointsDiffBeforeLoading": null,
+    "algoNewPointIndices": []
+  },
+  "meta": {
+    "current": {
+      "aiGenerated": false,
+      "createdAt": "2026-06-28T13:56:19.045Z",
+      "revisionId": 7608154,
+      "songId": 11194,
+      "artist": "Korn",
+      "artistId": 155,
+      "title": "Blind",
+      "author": {
+        "personId": 2399774,
+        "name": "Math\u00e9o",
+        "profileName": "Math\u00e9o16",
+        "isModerator": false
+      },
+      "description": "Adjust tempos",
+      "restriction": "",
+      "hasPlayer": true,
+      "hasTracks": true,
+      "hasChords": false,
+      "tracks": [
+        {
+          "instrumentId": 40,
+          "instrument": "Violin",
+          "views": 220,
+          "name": "Jonathan Davis | Lead Vocals",
+          "tuning": [
+            57,
+            52,
+            48,
+            43,
+            38,
+            33
+          ],
+          "hash": "vocals_D8Xw9aKd",
+          "isVocalTrack": true,
+          "isEmpty": false,
+          "title": "Jonathan Davis | Lead Vocals - Violin",
+          "partId": 0,
+          "isDrums": false,
+          "isBassGuitar": false,
+          "isGuitar": false,
+          "isPiano": false,
+          "originalPartId": 0
+        },
+        {
+          "instrumentId": 30,
+          "instrument": "Distortion Guitar",
+          "views": 178612,
+          "name": "Brian \"Head\" Welch | Ibanez UV70P | Lead Guitar",
+          "tuning": [
+            62,
+            57,
+            53,
+            48,
+            43,
+            38,
+            33
+          ],
+          "difficulty": 3,
+          "hash": "guitar_hecprSkj",
+          "isVocalTrack": false,
+          "isEmpty": false,
+          "title": "Brian \"Head\" Welch | Ibanez UV70P | Lead Guitar - Distortion Guitar",
+          "partId": 1,
+          "isDrums": false,
+          "isBassGuitar": false,
+          "isGuitar": true,
+          "isPiano": false,
+          "originalPartId": 1
+        },
+        {
+          "instrumentId": 30,
+          "instrument": "Distortion Guitar",
+          "views": 73291,
+          "name": "James \"Munky\" Shaffer | Ibanez Universe UV777 | Rhythm Guitar",
+          "tuning": [
+            62,
+            57,
+            53,
+            48,
+            43,
+            38,
+            33
+          ],
+          "difficulty": 3,
+          "hash": "guitar_45xO2JQJ",
+          "isVocalTrack": false,
+          "isEmpty": false,
+          "title": "James \"Munky\" Shaffer | Ibanez Universe UV777 | Rhythm Guitar - Distortion Guitar",
+          "partId": 2,
+          "isDrums": false,
+          "isBassGuitar": false,
+          "isGuitar": true,
+          "isPiano": false,
+          "originalPartId": 2
+        },
+        {
+          "instrumentId": 30,
+          "instrument": "Distortion Guitar",
+          "views": 3202,
+          "name": "Wah Guitar",
+          "tuning": [
+            62,
+            57,
+            53,
+            48,
+            43,
+            38,
+            33
+          ],
+          "difficulty": 4,
+          "hash": "guitar_hfT7qB8d",
+          "isVocalTrack": false,
+          "isEmpty": false,
+          "title": "Wah Guitar - Distortion Guitar",
+          "partId": 3,
+          "isDrums": false,
+          "isBassGuitar": false,
+          "isGuitar": true,
+          "isPiano": false,
+          "originalPartId": 3
+        },
+        {
+          "instrumentId": 33,
+          "instrument": "Electric Bass (finger)",
+          "views": 89167,
+          "name": "Reginald \"Fieldy\" Arvizu | Ibanez Soundgear | Bass",
+          "tuning": [
+            41,
+            36,
+            31,
+            26,
+            21
+          ],
+          "difficulty": 4,
+          "hash": "bass_61xXxxcB",
+          "isVocalTrack": false,
+          "isEmpty": false,
+          "title": "Reginald \"Fieldy\" Arvizu | Ibanez Soundgear | Bass - Electric Bass (finger)",
+          "partId": 4,
+          "isDrums": false,
+          "isBassGuitar": true,
+          "isGuitar": false,
+          "isPiano": false,
+          "originalPartId": 4
+        },
+        {
+          "instrumentId": 1024,
+          "instrument": "Drums",
+          "views": 12728,
+          "name": "David Silveria | TAMA Starclassic Maple | Drums",
+          "difficulty": 5,
+          "hash": "drums_W4eMOS6i",
+          "isVocalTrack": false,
+          "isEmpty": false,
+          "title": "David Silveria | TAMA Starclassic Maple | Drums - Drums",
+          "partId": 5,
+          "isDrums": true,
+          "isBassGuitar": false,
+          "isGuitar": false,
+          "isPiano": false,
+          "originalPartId": 5
+        }
+      ],
+      "defaultTrack": 1,
+      "popularTrack": 1,
+      "isPublished": true,
+      "isBlank": false,
+      "isPopular": true,
+      "isJunk": false,
+      "videos": [
+        {
+          "id": 37231,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "swFktRvT0GI"
+        },
+        {
+          "id": 37232,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "iSNu6TAJ-KA"
+        },
+        {
+          "id": 37233,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "xmj1IY1i5g4"
+        },
+        {
+          "id": 37234,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "PqsI1gAO4GY"
+        },
+        {
+          "id": 37235,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "x_A_IwGS31s"
+        },
+        {
+          "id": 37236,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "lLBaWRh_uJ8"
+        },
+        {
+          "id": 37237,
+          "status": "done",
+          "feature": "backing",
+          "videoId": "ATc0lU5x3mg"
+        },
+        {
+          "id": 37240,
+          "status": "done",
+          "feature": "backing",
+          "videoId": "8-Xs6gBsu4U"
+        },
+        {
+          "id": 37241,
+          "status": "done",
+          "feature": "solo",
+          "videoId": "tEu5IBpnwSc"
+        },
+        {
+          "id": 37242,
+          "status": "done",
+          "feature": "backing",
+          "videoId": "tum1DX0k6iQ"
+        },
+        {
+          "id": 37243,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "5_hIojjA3A4"
+        },
+        {
+          "id": 37244,
+          "status": "done",
+          "feature": "backing",
+          "videoId": "P2xbFLXyKtE"
+        },
+        {
+          "id": 37245,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "pED211ANpNA"
+        },
+        {
+          "id": 37246,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "dVTaRHjAFTM"
+        },
+        {
+          "id": 37247,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "BejX7F3fIdU"
+        },
+        {
+          "id": 37248,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "D6Flc9R7m0A"
+        },
+        {
+          "id": 37249,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "tcGGIQYiWfM"
+        },
+        {
+          "id": 37250,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "11oSZ0tJOi8"
+        },
+        {
+          "id": 37251,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "2VMmTwenP0Y"
+        },
+        {
+          "id": 37252,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "sSl3jw_3RcY"
+        },
+        {
+          "id": 37253,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "ibUOGj-kp8M"
+        },
+        {
+          "id": 37254,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "2DK1artZjEw"
+        },
+        {
+          "id": 37255,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "IJpttIDx4S4"
+        },
+        {
+          "id": 37256,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "SLggNQ2x-7w"
+        },
+        {
+          "id": 37257,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "DuUgj_QOrfY"
+        },
+        {
+          "id": 37258,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "nGhg9ZNEnd0"
+        },
+        {
+          "id": 37259,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "Cp9WJ_2uvDs"
+        },
+        {
+          "id": 37260,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "yRKvZH6wBDw"
+        },
+        {
+          "id": 37261,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "-mJAQuvfTsk"
+        },
+        {
+          "id": 37262,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "60LcwdAbeHo"
+        },
+        {
+          "id": 37263,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "_WfQH7cUwfM"
+        },
+        {
+          "id": 37264,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "Qyf5nwjkFAk"
+        },
+        {
+          "id": 37265,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "qsATgKfdVtk"
+        },
+        {
+          "id": 1161427,
+          "status": "done",
+          "feature": "backing",
+          "videoId": "QBAYiaRDVNQ"
+        },
+        {
+          "id": 1629596,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "4nPau0JHV4Y"
+        },
+        {
+          "id": 1637972,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "K66sAofTmro"
+        },
+        {
+          "id": 1637974,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "K66sAofTmro"
+        },
+        {
+          "id": 1727887,
+          "status": "done",
+          "feature": null,
+          "videoId": "G90oYIn6vX0"
+        },
+        {
+          "id": 1753616,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "vHWmbcS0Qtc"
+        },
+        {
+          "id": 1892407,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "rV2-6Hhu-ww"
+        },
+        {
+          "id": 2447558,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "SGK00Q7xx-s"
+        },
+        {
+          "id": 2582431,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "1SvfgzoHJ90"
+        },
+        {
+          "id": 2875312,
+          "status": "done",
+          "feature": "alternative",
+          "videoId": "j7o_DZ3sA7k"
+        }
+      ],
+      "popularTrackGuitar": 1,
+      "popularTrackBass": 4,
+      "popularTrackDrum": 5,
+      "popularTrackVocals": 0,
+      "prevRevisionId": 7221696,
+      "tags": [
+        "nu metal",
+        "metal",
+        "rock",
+        "alternative",
+        "alternative metal",
+        "90s",
+        "alternative rock",
+        "blind mp3",
+        "heavy alternative",
+        "heavy metal",
+        "progressive metal"
+      ],
+      "views": 357220,
+      "image": "v0-3-2-UhoAXcT1badJKJAL",
+      "audioV4": "v4-cCqV_yzKf76EwH_-n7LAN",
+      "audioV4Generated": "1782655313238",
+      "audioV4Midi": "v4-cCqV_yzKf76EwH_-n7LAN",
+      "audioV4Meta": {
+        "hasQuickMix": true,
+        "hasMixLayout": true
+      },
+      "audios": {
+        "current": {
+          "hash": "v4-cCqV_yzKf76EwH_-n7LAN",
+          "meta": {
+            "hasQuickMix": true,
+            "hasMixLayout": true
+          }
+        },
+        "v4": {
+          "hash": "v4-cCqV_yzKf76EwH_-n7LAN",
+          "meta": {
+            "hasQuickMix": true,
+            "hasMixLayout": true
+          }
+        }
+      },
+      "moderationType": "pre",
+      "isBlocked": false,
+      "isOnModeration": false,
+      "createdVia": "Editor",
+      "favoritesCount": 23718,
+      "isCollaborative": true,
+      "isRestricted": false,
+      "partId": 5
+    },
+    "allowedByLicense": true,
+    "songId": 11194,
+    "partId": 5,
+    "partIds": [
+      5
+    ],
+    "partInstrument": "drum",
+    "revisionId": null,
+    "isFailed": false,
+    "isNetworkFailed": false,
+    "isNotFound": false,
+    "isForbiddenUnpublished": false,
+    "loading": null,
+    "originalTracks": [
+      {
+        "instrumentId": 40,
+        "instrument": "Violin",
+        "views": 220,
+        "name": "Jonathan Davis | Lead Vocals",
+        "tuning": [
+          57,
+          52,
+          48,
+          43,
+          38,
+          33
+        ],
+        "hash": "vocals_D8Xw9aKd",
+        "isVocalTrack": true,
+        "isEmpty": false,
+        "title": "Jonathan Davis | Lead Vocals - Violin",
+        "partId": 0,
+        "isDrums": false,
+        "isBassGuitar": false,
+        "isGuitar": false,
+        "isPiano": false
+      },
+      {
+        "instrumentId": 30,
+        "instrument": "Distortion Guitar",
+        "views": 178612,
+        "name": "Brian \"Head\" Welch | Ibanez UV70P | Lead Guitar",
+        "tuning": [
+          62,
+          57,
+          53,
+          48,
+          43,
+          38,
+          33
+        ],
+        "difficulty": 3,
+        "hash": "guitar_hecprSkj",
+        "isVocalTrack": false,
+        "isEmpty": false,
+        "title": "Brian \"Head\" Welch | Ibanez UV70P | Lead Guitar - Distortion Guitar",
+        "partId": 1,
+        "isDrums": false,
+        "isBassGuitar": false,
+        "isGuitar": true,
+        "isPiano": false
+      },
+      {
+        "instrumentId": 30,
+        "instrument": "Distortion Guitar",
+        "views": 73291,
+        "name": "James \"Munky\" Shaffer | Ibanez Universe UV777 | Rhythm Guitar",
+        "tuning": [
+          62,
+          57,
+          53,
+          48,
+          43,
+          38,
+          33
+        ],
+        "difficulty": 3,
+        "hash": "guitar_45xO2JQJ",
+        "isVocalTrack": false,
+        "isEmpty": false,
+        "title": "James \"Munky\" Shaffer | Ibanez Universe UV777 | Rhythm Guitar - Distortion Guitar",
+        "partId": 2,
+        "isDrums": false,
+        "isBassGuitar": false,
+        "isGuitar": true,
+        "isPiano": false
+      },
+      {
+        "instrumentId": 30,
+        "instrument": "Distortion Guitar",
+        "views": 3202,
+        "name": "Wah Guitar",
+        "tuning": [
+          62,
+          57,
+          53,
+          48,
+          43,
+          38,
+          33
+        ],
+        "difficulty": 4,
+        "hash": "guitar_hfT7qB8d",
+        "isVocalTrack": false,
+        "isEmpty": false,
+        "title": "Wah Guitar - Distortion Guitar",
+        "partId": 3,
+        "isDrums": false,
+        "isBassGuitar": false,
+        "isGuitar": true,
+        "isPiano": false
+      },
+      {
+        "instrumentId": 33,
+        "instrument": "Electric Bass (finger)",
+        "views": 89167,
+        "name": "Reginald \"Fieldy\" Arvizu | Ibanez Soundgear | Bass",
+        "tuning": [
+          41,
+          36,
+          31,
+          26,
+          21
+        ],
+        "difficulty": 4,
+        "hash": "bass_61xXxxcB",
+        "isVocalTrack": false,
+        "isEmpty": false,
+        "title": "Reginald \"Fieldy\" Arvizu | Ibanez Soundgear | Bass - Electric Bass (finger)",
+        "partId": 4,
+        "isDrums": false,
+        "isBassGuitar": true,
+        "isGuitar": false,
+        "isPiano": false
+      },
+      {
+        "instrumentId": 1024,
+        "instrument": "Drums",
+        "views": 12728,
+        "name": "David Silveria | TAMA Starclassic Maple | Drums",
+        "difficulty": 5,
+        "hash": "drums_W4eMOS6i",
+        "isVocalTrack": false,
+        "isEmpty": false,
+        "title": "David Silveria | TAMA Starclassic Maple | Drums - Drums",
+        "partId": 5,
+        "isDrums": true,
+        "isBassGuitar": false,
+        "isGuitar": false,
+        "isPiano": false
+      }
+    ]
+  },
+  "audio": {
+    "audio": null,
+    "audioUrls": [],
+    "version": 4,
+    "isAudioFailed": false,
+    "isAudioNetworkFailed": false
+  },
+  "editorUI": {
+    "cursor": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "editsToPropagateByMeasure": {},
+    "propagatedMeasures": null,
+    "selectedVoice": 0,
+    "buffer": null,
+    "bufferDuration": null,
+    "redoAvailable": false,
+    "downloadingEditsAsFile": false,
+    "lastAction": null,
+    "showLayers": false,
+    "drumEditingMode": "current-line",
+    "drumsUnpinned": false,
+    "drumsOrder": [],
+    "dragHintTimeout": null,
+    "forceScrollRequestId": 0,
+    "fretboard": {
+      "open": false,
+      "preferences": null,
+      "reopenForTab": null
+    }
+  },
+  "editorResolvingUI": {
+    "unresolvedAction": null
+  },
+  "editorSettings": {
+    "playCursorNotes": false
+  },
+  "editorSound": {
+    "activeBeatPlayer": null,
+    "beatPlayerLoading": false
+  },
+  "historyUI": {
+    "songId": 11194,
+    "pointer": 0,
+    "total": 0
+  },
+  "editAnalysis": {
+    "open": false,
+    "stack": [],
+    "search": {
+      "status": "idle"
+    },
+    "message": "",
+    "messageIsError": false
+  },
+  "submitRevision": {
+    "status": "unset",
+    "savingRevision": false,
+    "savingRevisionError": null
+  },
+  "print": {
+    "enabled": false,
+    "pending": false,
+    "zoom": 100
+  },
+  "part": {
+    "current": null,
+    "isEdited": false,
+    "lines": {
+      "lines": [],
+      "height": 0,
+      "width": 0,
+      "print": false,
+      "scale": 1
+    },
+    "songId": 11194,
+    "partId": 5,
+    "revisionId": 7608154
+  },
+  "multiPart": {
+    "view": null,
+    "selectedPartIds": [],
+    "partsOrder": [],
+    "enabled": false
+  },
+  "diffParts": {
+    "before": {},
+    "after": {}
+  },
+  "diffPlayer": {
+    "constraints": null,
+    "constraintsReached": false,
+    "currentPlayer": "diffAfter",
+    "source": "audio",
+    "sourceBeforeSeparatedAudio": null
+  },
+  "playerDiffBefore": {
+    "audio": null,
+    "midi": null,
+    "userAudio": null,
+    "separatedAudio": null,
+    "instance": null,
+    "videoOpened": false,
+    "userAudioSelected": false,
+    "separatedAudioSelected": false,
+    "shouldPlay": false,
+    "canPlay": false,
+    "quickPlay": false,
+    "songId": 0,
+    "isLoopChanging": false,
+    "isCountin": false,
+    "isCountinBetweenLoops": false,
+    "isMetronome": false,
+    "metronomeType": "regular",
+    "metronomeVolume": 50,
+    "voiceMetronomeAvailable": false,
+    "type": "focus",
+    "pitchShift": 0,
+    "transposeNotation": 0,
+    "speed": 100,
+    "soundVolume": 100,
+    "muteSound": false,
+    "constraints": null,
+    "locks": [],
+    "playbackAvailable": true,
+    "webworkerOperational": true,
+    "partsToPlay": [],
+    "partsSolo": [],
+    "partsMute": [],
+    "partsToPlayPrev": [],
+    "partsSoloPrev": [],
+    "partsMutePrev": [],
+    "isLoading": true,
+    "previousPlayer": null,
+    "soundfont": null
+  },
+  "playerDiffAfter": {
+    "audio": null,
+    "midi": null,
+    "userAudio": null,
+    "separatedAudio": null,
+    "instance": null,
+    "videoOpened": false,
+    "userAudioSelected": false,
+    "separatedAudioSelected": false,
+    "shouldPlay": false,
+    "canPlay": false,
+    "quickPlay": false,
+    "songId": 0,
+    "isLoopChanging": false,
+    "isCountin": false,
+    "isCountinBetweenLoops": false,
+    "isMetronome": false,
+    "metronomeType": "regular",
+    "metronomeVolume": 50,
+    "voiceMetronomeAvailable": false,
+    "type": "focus",
+    "pitchShift": 0,
+    "transposeNotation": 0,
+    "speed": 100,
+    "soundVolume": 100,
+    "muteSound": false,
+    "constraints": null,
+    "locks": [],
+    "playbackAvailable": true,
+    "webworkerOperational": true,
+    "partsToPlay": [],
+    "partsSolo": [],
+    "partsMute": [],
+    "partsToPlayPrev": [],
+    "partsSoloPrev": [],
+    "partsMutePrev": [],
+    "isLoading": true,
+    "previousPlayer": null,
+    "soundfont": null
+  },
+  "diffTracks": {},
+  "diffPart": {
+    "beforeRendered": null,
+    "afterRendered": null,
+    "groups": null,
+    "isEmpty": false,
+    "insignificantChanges": {
+      "count": 0,
+      "onlyCount": 0,
+      "keys": []
+    },
+    "isFailed": false,
+    "isNetworkFailed": false,
+    "isNotFound": false
+  },
+  "diffUI": {
+    "pairsWithNotationOpened": [],
+    "unchangedShown": false,
+    "insignificantShown": false,
+    "scrollPosition": null
+  },
+  "audioDiffBefore": {
+    "audio": null,
+    "audioUrls": [],
+    "version": 4,
+    "isAudioFailed": false,
+    "isAudioNetworkFailed": false
+  },
+  "audioDiffAfter": {
+    "audio": null,
+    "audioUrls": [],
+    "version": 4,
+    "isAudioFailed": false,
+    "isAudioNetworkFailed": false
+  },
+  "diffMeta": {
+    "current": null,
+    "songId": 0,
+    "before": {
+      "revisionId": 0
+    },
+    "after": {
+      "revisionId": 0
+    },
+    "isFailed": false,
+    "isNetworkFailed": false,
+    "isNotFound": false,
+    "loading": null,
+    "allowedByLicense": true,
+    "isContributor": false
+  },
+  "parts": {
+    "songId": 0,
+    "revisionId": 0,
+    "loading": null,
+    "isFailed": false,
+    "isNetworkFailed": false,
+    "isNotFound": false
+  },
+  "playings": {
+    "playings": null,
+    "metronomeTimeline": null,
+    "diffBeforePlayings": null
+  },
+  "learnMarkers": {
+    "data": []
+  },
+  "onboarding": {
+    "tutorial": false,
+    "screenplay": "",
+    "stage": "",
+    "records": {},
+    "skipShowNoteOnboardingText": false
+  },
+  "bonus": {
+    "activatingPlus": false,
+    "activatingPurchase": false,
+    "permanentEditorBonus": false,
+    "freeIntroPlusEnded": false
+  },
+  "user": {
+    "profile": null,
+    "hasPlus": false,
+    "isLoggedIn": false
+  },
+  "chatbot": {
+    "isVisible": false,
+    "isClearingHistory": false,
+    "accessKey": null,
+    "connectionState": "loading",
+    "transportType": "http",
+    "messages": [],
+    "stoppedTurnIds": [],
+    "error": null,
+    "usageLimitInvites": {},
+    "usageLimitInviteShownTurnIds": {}
+  },
+  "consent": {
+    "loading": false,
+    "suite": null,
+    "view": null,
+    "options": null
+  },
+  "artist": {
+    "id": 0,
+    "artists": {
+      "155": "Korn"
+    },
+    "pattern": "",
+    "defaultInstrument": 1024,
+    "songs": {
+      "id": 0,
+      "list": [],
+      "hasMore": false,
+      "pattern": "",
+      "defaultInstrument": 1024,
+      "filters": {
+        "instrument": "ANY INSTRUMENTS",
+        "difficulty": "Any difficulty",
+        "tunings": {}
+      }
+    },
+    "filters": {
+      "instrument": "ANY INSTRUMENTS",
+      "difficulty": "Any difficulty",
+      "tunings": {}
+    },
+    "loading": null
+  },
+  "favorites": {
+    "error": false,
+    "defaultInstrument": 1024,
+    "songsRaw": [],
+    "kind": "boot",
+    "actions": [],
+    "filters": {
+      "instrument": "ANY INSTRUMENTS",
+      "difficulty": "Any difficulty",
+      "tunings": {},
+      "sortBy": "artist"
+    },
+    "loading": null
+  },
+  "layer": {
+    "kept": {},
+    "layer": null
+  },
+  "leadSheet": {
+    "on": false,
+    "openedForPart": null,
+    "enterAfterRouteChange": false,
+    "supportByPart": null
+  },
+  "revisions": {
+    "current": [],
+    "songId": 0,
+    "loading": null,
+    "isFailed": false
+  },
+  "stripe": {
+    "subscribing": false,
+    "clientSecret": null,
+    "subscriptionId": null,
+    "publishableKey": null,
+    "paypalClientId": null,
+    "customPaymentMethodId": null
+  },
+  "songs": {
+    "pattern": "",
+    "defaultInstrument": 1024,
+    "songs": {
+      "list": [],
+      "hasMore": true,
+      "pattern": "",
+      "defaultInstrument": 1024,
+      "filters": {
+        "instrument": "ANY INSTRUMENTS",
+        "difficulty": "Any difficulty",
+        "tunings": {}
+      }
+    },
+    "filters": {
+      "instrument": "ANY INSTRUMENTS",
+      "difficulty": "Any difficulty",
+      "tunings": {}
+    },
+    "loading": null,
+    "aiAdDisabled": false
+  },
+  "partSwitchingUI": {
+    "isEnabled": false,
+    "isAvailable": false,
+    "isSwitching": false,
+    "preventSwitchIndex": null,
+    "initialPartId": null,
+    "previousSwitches": [],
+    "songsSwitchMarkers": [],
+    "switchMarkers": null,
+    "switches": null,
+    "switchAtCursor": null
+  },
+  "uploads": {
+    "data": null,
+    "loading": false,
+    "success": false,
+    "error": null
+  },
+  "demo": {
+    "active": false,
+    "enabled": false
+  },
+  "promo": {
+    "feature": null,
+    "playbackPositionEvents": [],
+    "playbackTypeEvents": [],
+    "halfPlayed": 0
+  },
+  "ads": {
+    "notsyLoaded": null,
+    "notsyFailed": null,
+    "bannerHiddenUntil": null
+  },
+  "playlists": {
+    "error": false,
+    "defaultInstrument": 1024,
+    "playlists": [],
+    "kind": "boot",
+    "songsRaw": [],
+    "filters": {
+      "instrument": "ANY INSTRUMENTS",
+      "difficulty": "Any difficulty",
+      "tunings": {},
+      "sortBy": "manual"
+    },
+    "loading": null
+  },
+  "screener": {
+    "candidates": []
+  },
+  "textpage": {
+    "page": {
+      "title": "",
+      "slug": "",
+      "content": ""
+    },
+    "isError": false
+  },
+  "faq": {
+    "isLoading": false,
+    "isError": false
+  },
+  "ut": {
+    "recorderState": "ready",
+    "stage": "hidden",
+    "steps": {
+      "questions": 0,
+      "instructions": 0,
+      "survey": 0
+    },
+    "isAdditional": false,
+    "isClosing": false,
+    "isHidden": false
+  },
+  "chords": {
+    "current": null,
+    "songId": 0,
+    "chordsRevisionId": null,
+    "isFailed": false,
+    "isNetworkFailed": false,
+    "isNotFound": false,
+    "loading": null
+  },
+  "chordsTransposeNotation": 0,
+  "chordsSimplify": false,
+  "chordsAutoscroll": {
+    "enabled": false,
+    "speed": 1
+  },
+  "chordsCapo": {
+    "enabled": false,
+    "auto": false,
+    "fret": null,
+    "fromChordpro": false,
+    "manuallyDisabled": false
+  },
+  "chordsCapoMessage": null,
+  "chordpro": {
+    "current": null,
+    "songId": 0,
+    "chordsRevisionId": 0,
+    "isFailed": false,
+    "isNetworkFailed": false,
+    "isNotFound": false,
+    "loading": null
+  },
+  "notify": {
+    "notifications": [],
+    "key": null,
+    "visualKeys": false
+  },
+  "cursor": {
+    "isFailed": false,
+    "position": {
+      "cursor": 0,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    "replayCursor": 0,
+    "saveReplayCursor": false
+  },
+  "cursorDiffBefore": {
+    "isFailed": false,
+    "position": {
+      "cursor": 0,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    "replayCursor": 0,
+    "saveReplayCursor": false
+  },
+  "cursorDiffAfter": {
+    "isFailed": false,
+    "position": {
+      "cursor": 0,
+      "loopStart": 0,
+      "loopEnd": 0
+    },
+    "replayCursor": 0,
+    "saveReplayCursor": false
+  },
+  "chordDiagram": [],
+  "chordDiagramActive": null,
+  "chordDiagramActiveScrollVersion": 0,
+  "detectedChords": {
+    "sessions": {},
+    "stagedChords": {},
+    "rejectedChords": {},
+    "loadingToken": null,
+    "publishedOverlayKey": null
+  },
+  "tags": {
+    "page": -1,
+    "current": null,
+    "isFailed": false,
+    "isNetworkFailed": false,
+    "isNotFound": false,
+    "loading": null
+  },
+  "curiosity": {
+    "conversion": {},
+    "referer": {},
+    "spent5MinutesWithApp": {
+      "count": 0
+    },
+    "spent10": {
+      "count": 0
+    }
+  },
+  "requestAudio": {
+    "isOpened": false
+  },
+  "contributions": {
+    "error": false,
+    "defaultInstrument": 1024,
+    "songsRaw": [],
+    "kind": "boot",
+    "filters": {
+      "instrument": "ANY INSTRUMENTS",
+      "difficulty": "Any difficulty",
+      "tunings": {}
+    },
+    "loading": false
+  },
+  "theme": "auto",
+  "locale": {
+    "code": "en"
+  },
+  "controls": {
+    "minimized": false
+  },
+  "moderation": {
+    "deleteSong": {
+      "success": false,
+      "processing": null
+    },
+    "recoverSong": {
+      "success": false,
+      "processing": null
+    },
+    "deleteRevision": {
+      "success": false,
+      "processing": null
+    },
+    "recoverRevision": {
+      "success": false,
+      "processing": null
+    },
+    "songTasks": {
+      "renameRequests": []
+    },
+    "tasksStatistics": {
+      "completed": 0,
+      "info": ""
+    }
+  },
+  "ytRequestAudio": {
+    "isOpened": null,
+    "soloQuotaAvailable": null,
+    "backingQuotaAvailable": null,
+    "updatedAt": null
+  },
+  "translations": {
+    "cachedLocale": "en",
+    "revisions": {},
+    "comments": {}
+  },
+  "transcriptions": {
+    "loading": false,
+    "error": false,
+    "transcriptions": [],
+    "synchronizations": [],
+    "availableTranscriptionsCount": 0,
+    "limit": 0,
+    "transcribeTab": {},
+    "transcribeTrackLoading": false,
+    "transcribeTrackError": null,
+    "regenerateTranscriptionLoading": false,
+    "regenerateTranscriptionError": null,
+    "requestTabLoading": false,
+    "requestTabError": null
+  },
+  "userAudio": {
+    "file": null,
+    "pointsDiff": 0,
+    "songId": null,
+    "isFileUploaded": false,
+    "isModalOpen": false,
+    "isFileConverted": false,
+    "isSelected": false,
+    "isFetched": false,
+    "points": [],
+    "separatedOggKeys": [],
+    "backingOggKeys": [],
+    "separationStatus": "not_started",
+    "type": "focus",
+    "sourceBeforeModal": null
+  },
+  "separatedAudio": {
+    "fileUrls": [],
+    "isSelected": false,
+    "songId": null,
+    "points": [],
+    "savedPosition": null
+  },
+  "stack": {
+    "current": [],
+    "songId": 11194,
+    "revisionId": 7608154
+  },
+  "diffGp": {
+    "importFileKey": 0
+  },
+  "inbox": {
+    "seed": {},
+    "numUnreads": null,
+    "fetchingNumUnreads": false,
+    "items": null,
+    "hasMoreItems": true,
+    "fetchingItems": false,
+    "inboxError": null
+  },
+  "publishSong": {
+    "loading": false,
+    "error": null,
+    "duplicate": null
+  },
+  "mytabs": {
+    "pattern": "",
+    "page": "favorites"
+  },
+  "editorCursorHover": {
+    "cursor": null
+  },
+  "shortcutsSettings": {
+    "invertPlusMinus": false,
+    "loaded": false
+  },
+  "drawPreferences": {
+    "multirestEnabled": true,
+    "loaded": true
+  },
+  "drawSettingsOverride": {},
+  "drawSettings": {
+    "multirestEnabled": true,
+    "leadSheetDisplayMode": false
+  },
+  "contextHints": {
+    "shown": {},
+    "skipNext": false
+  },
+  "aiTabOverlay": {
+    "loaded": false,
+    "lastGeneratedMeasureIndex": null,
+    "skipForTabs": []
+  },
+  "autocompleteBarUI": {
+    "processingRequests": {},
+    "processingMeasures": [],
+    "limits": null,
+    "limitsLoading": false,
+    "limitsError": null
+  },
+  "userProfile": {
+    "loading": true
+  },
+  "preferences": {
+    "loaded": false,
+    "syncing": false,
+    "apiApplying": false,
+    "apiValues": null,
+    "migrated": false
+  },
+  "soundAutomations": {
+    "parts": {}
+  },
+  "services": {
+    "container": {}
+  },
+  "device": {
+    "os": {
+      "name": "Windows",
+      "version": "10.0.0"
+    },
+    "type": "desktop",
+    "webview": false,
+    "country": "US",
+    "isPhone": false,
+    "isTablet": false,
+    "isDesktop": true,
+    "hasCCPA": true,
+    "hasGDPR": false,
+    "localeCode": "en",
+    "locales": []
+  },
+  "browser": {
+    "family": "Chrome",
+    "version": "120.0.0",
+    "browsersListEnv": "latest"
+  },
+  "experiments": {
+    "regen_in_player": {
+      "status": "pending",
+      "segment": "on"
+    },
+    "guit_bass_st_not": {
+      "status": "pending",
+      "segment": "off"
+    },
+    "fretboard_v2": {
+      "status": "pending",
+      "segment": "on"
+    },
+    "chint_ins_beat": {
+      "status": "pending",
+      "segment": "off"
+    },
+    "helpdesk": {
+      "status": "pending",
+      "segment": "off"
+    },
+    "default_curs_preview": {
+      "status": "pending",
+      "segment": "on"
+    },
+    "capo_chords": {
+      "status": "pending",
+      "segment": "on"
+    },
+    "multirest": {
+      "status": "pending",
+      "segment": "on"
+    },
+    "free_intro_plus": {
+      "status": "pending",
+      "segment": "off"
+    },
+    "at_ovl_fade": {
+      "status": "pending",
+      "segment": "off"
+    },
+    "detect_chords": {
+      "status": "pending",
+      "segment": "on"
+    },
+    "v2_illustration_popover_plus": {
+      "status": "pending",
+      "segment": "off"
+    },
+    "voice_control": {
+      "status": "pending",
+      "segment": "off"
+    },
+    "std_pa_notation": {
+      "status": "pending",
+      "segment": "on"
+    },
+    "popup_direct_payment": {
+      "status": "pending",
+      "segment": "off"
+    },
+    "sticky_text_ad_panel": {
+      "status": "pending",
+      "segment": "off"
+    },
+    "purchase_context_signin": {
+      "status": "pending",
+      "segment": "on"
+    },
+    "chat_paywall": {
+      "status": "pending",
+      "segment": "on"
+    },
+    "no_banner": {
+      "status": "pending",
+      "segment": "off"
+    }
+  },
+  "payment": {
+    "showMigrationPopup": false,
+    "showPaymentIncreasePopup": false,
+    "loading": false,
+    "ready": false,
+    "module": null,
+    "token": null,
+    "error": null,
+    "plan": {
+      "id": "plus_usd_9_99",
+      "currency": "USD",
+      "price": "9.99"
+    },
+    "planSe": {
+      "id": "plus_se_usd_9_99",
+      "currency": "USD",
+      "price": "9.99"
+    },
+    "planPro": {
+      "id": "pro_max_usd_49_99",
+      "currency": "USD",
+      "price": "49.99"
+    }
+  },
+  "hash": ""
+}
