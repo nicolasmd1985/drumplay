@@ -24,7 +24,8 @@ from cross_correlation_sync import fast_cross_correlation_sync
 from percussion_dsp_transcriber import direct_audio_dsp_transcribe
 from hybrid_ensemble import hybrid_ensemble_snap
 
-app = Flask(__name__)
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+app = Flask(__name__, static_folder=ROOT_DIR, static_url_path='')
 CORS(app)
 
 UPLOAD_FOLDER = os.path.abspath("uploads")
@@ -41,8 +42,13 @@ def get_audio_duration(audio_path):
         print(f"[!] Warning getting audio duration: {e}")
     return 258.3
 
+@app.route('/')
+def serve_index():
+    return send_from_directory(ROOT_DIR, 'index.html')
+
 @app.route('/api/health', methods=['GET'])
 def health_check():
+
     return jsonify({"status": "ok", "service": "DrumPlay Full Dual Staves API Server"})
 
 @app.route('/api/process-song', methods=['POST'])
