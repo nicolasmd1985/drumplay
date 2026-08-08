@@ -1,0 +1,58 @@
+name: Deploy DrumPlay to GCP
+
+on:
+  push:
+    branches:
+      - master
+      - main
+
+jobs:
+  deploy:
+    name: Deploy to GCP Server
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy via SSH to GCP
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.GCP_HOST }}
+          username: ${{ secrets.GCP_USER }}
+          key: ${{ secrets.GCP_SSH_KEY }}
+          port: 22
+          script: |
+            echo "🚀 Starting DrumPlay deployment on GCP..."
+            
+            # Directorio del proyecto en el servidor
+            PROJECT_DIR="$HOME/DrumPlay"
+            
+            # Clonar si no existe, o hacer pull si ya existe
+            if [ ! -d "$PROJECT_DIR" ]; then
+              echo "📦 Cloning repository..."
+              git clone https://github.com/${{ github.repository }}.git "$PROJECT_DIR"
+            else
+              echo "🔄 Pulling latest changes..."
+              cd "$PROJECT_DIR"
+              git fetch origin
+              git reset --hard origin/master || git reset --hard origin/main
+            fi
+            
+            cd "$PROJECT_DIR"
+            
+            # Construir y levantar contenedores Docker
+            echo "🐳 Building and starting Docker containers..."
+            docker compose down || true
+            docker compose up --build -d
+            
+            # Esperar arranque y verificar Health Check
+            echo "⏳ Verifying health check..."
+            sleep 10
+            if curl -f http://localhost:5005/api/health; then
+              echo "✅ DrumPlay deployed successfully!"
+            else
+              echo "❌ Health check failed!"
+              docker logs drumplay-app
+              exit 1
+            fi

@@ -34,3 +34,6 @@ demo/tracks.json
 .idea/
 .DS_Store
 Thumbs.db
+connect_gcp.sh
+scratch/
+

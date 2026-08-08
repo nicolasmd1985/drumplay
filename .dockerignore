@@ -1,0 +1,16 @@
+.git
+.gitignore
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.DS_Store
+scratch/
+uploads/*
+!uploads/.gitkeep
+output/*
+!output/.gitkeep
+demo/*.mp3
+demo/*.wav
