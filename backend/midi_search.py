@@ -11,7 +11,14 @@ import os
 import re
 import json
 import urllib.parse
-from playwright.sync_api import sync_playwright
+import requests
+from bs4 import BeautifulSoup
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
+
 
 # Alesis Nitro Mesh kit map
 ALESIS_NITRO_MAP = {
@@ -54,36 +61,79 @@ def scrape_songsterr_score(song_query):
     cleaned = clean_song_query(song_query)
     print(f"[*] Cleaned query for search: '{cleaned}'")
     
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        context = browser.new_context(
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-        )
-        page = context.new_page()
-        
-        try:
-            # 1. Search song via Songsterr search API with URL encoding
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    }
+
+    app_data_str = None
+    song_id = None
+    song_title = "Unknown"
+    song_artist = "Unknown"
+
+    try:
+        if sync_playwright is not None:
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                context = browser.new_context(user_agent=headers["User-Agent"])
+                page = context.new_page()
+                try:
+                    encoded_query = urllib.parse.quote(cleaned)
+                    search_url = f"https://www.songsterr.com/api/search?pattern={encoded_query}"
+                    print(f"[*] Querying Songsterr search (playwright): {search_url}")
+                    page.goto(search_url, timeout=30000)
+                    page.wait_for_load_state("networkidle")
+                    
+                    raw_text = page.evaluate("() => document.body.innerText")
+                    search_data = json.loads(raw_text)
+                    records = search_data.get("records", [])
+                    
+                    if not records or not isinstance(records, list):
+                        raise Exception(f"No se encontraron canciones en Songsterr para '{cleaned}'.")
+                        
+                    song_meta = records[0]
+                    song_id = song_meta["songId"]
+                    song_title = song_meta.get("title", "Unknown")
+                    song_artist = song_meta.get("artist", "Unknown")
+                    print(f"[✓] Found Songsterr candidate: '{song_title}' by '{song_artist}' (ID: {song_id})")
+                    
+                    def slugify(text):
+                        text = text.lower()
+                        text = re.sub(r'[^a-z0-9\s-]', '', text)
+                        text = re.sub(r'[\s-]+', '-', text)
+                        return text.strip('-')
+                        
+                    artist_slug = slugify(song_artist)
+                    title_slug = slugify(song_title)
+                    song_url = f"https://www.songsterr.com/a/wsa/{artist_slug}-{title_slug}-drum-tab-s{song_id}"
+                    
+                    print(f"[*] Loading tab page with slug URL: {song_url}")
+                    page.goto(song_url, timeout=40000)
+                    page.wait_for_load_state("networkidle")
+                    
+                    scripts = page.query_selector_all("script")
+                    for s in scripts:
+                        t = s.get_attribute("type") or ""
+                        inner = s.inner_html() or ""
+                        if t == "application/json" and "revisionId" in inner:
+                            app_data_str = inner
+                            break
+                finally:
+                    browser.close()
+        else:
             encoded_query = urllib.parse.quote(cleaned)
             search_url = f"https://www.songsterr.com/api/search?pattern={encoded_query}"
-            print(f"[*] Querying Songsterr search: {search_url}")
-            page.goto(search_url, timeout=30000)
-            page.wait_for_load_state("networkidle")
-            
-            raw_text = page.evaluate("() => document.body.innerText")
-            search_data = json.loads(raw_text)
-            records = search_data.get("records", [])
-            
+            print(f"[*] Querying Songsterr search (requests): {search_url}")
+            resp = requests.get(search_url, headers=headers, timeout=15)
+            records = resp.json()
             if not records or not isinstance(records, list):
                 raise Exception(f"No se encontraron canciones en Songsterr para '{cleaned}'.")
                 
-            # Select first candidate
             song_meta = records[0]
             song_id = song_meta["songId"]
             song_title = song_meta.get("title", "Unknown")
             song_artist = song_meta.get("artist", "Unknown")
             print(f"[✓] Found Songsterr candidate: '{song_title}' by '{song_artist}' (ID: {song_id})")
             
-            # Construct slugified URL to bypass redirects and load Next state directly
             def slugify(text):
                 text = text.lower()
                 text = re.sub(r'[^a-z0-9\s-]', '', text)
@@ -93,110 +143,97 @@ def scrape_songsterr_score(song_query):
             artist_slug = slugify(song_artist)
             title_slug = slugify(song_title)
             song_url = f"https://www.songsterr.com/a/wsa/{artist_slug}-{title_slug}-drum-tab-s{song_id}"
-            
-            # 2. Go to the song's tab page to extract revision details
-            print(f"[*] Loading tab page with slug URL: {song_url}")
-            page.goto(song_url, timeout=40000)
-            page.wait_for_load_state("networkidle")
-            
-            # Retrieve Next/Redux script tag JSON containing revisionId and image
-            scripts = page.query_selector_all("script")
-            app_data_str = None
-            for s in scripts:
-                t = s.get_attribute("type") or ""
-                inner = s.inner_html() or ""
+            print(f"[*] Loading tab page (requests): {song_url}")
+            page_resp = requests.get(song_url, headers=headers, timeout=15)
+            soup = BeautifulSoup(page_resp.text, "html.parser")
+            for s in soup.find_all("script"):
+                t = s.get("type") or ""
+                inner = s.string or ""
                 if t == "application/json" and "revisionId" in inner:
                     app_data_str = inner
                     break
+
+        if not app_data_str:
+            raise Exception("No se pudo extraer la metadata de la revisión de la página de Songsterr.")
             
-            if not app_data_str:
-                raise Exception("No se pudo extraer la metadata de la revisión de la página de Songsterr.")
-                
-            app_data = json.loads(app_data_str)
+        app_data = json.loads(app_data_str)
+        
+        # Direct traversal of pre-rendered state keys
+        song_id = app_data.get("stack", {}).get("songId", song_id)
+        revision_id = app_data.get("stack", {}).get("revisionId")
+        meta_current = app_data.get("meta", {}).get("current", {})
+        if meta_current is None:
+            meta_current = {}
+        image_hash = meta_current.get("image")
+        tracks = meta_current.get("tracks", [])
+        
+        if not revision_id or not image_hash or not tracks:
+            raise Exception(f"Metadata de revisión incompleta en el JSON de Songsterr. revisionId={revision_id}, image={image_hash}, tracksCount={len(tracks)}")
             
-            # Direct traversal of pre-rendered state keys
-            song_id = app_data.get("stack", {}).get("songId", song_id)
-            revision_id = app_data.get("stack", {}).get("revisionId")
-            meta_current = app_data.get("meta", {}).get("current", {})
-            if meta_current is None:
-                meta_current = {}
-            image_hash = meta_current.get("image")
-            tracks = meta_current.get("tracks", [])
+        print(f"[✓] Extracted: revisionId={revision_id}, image={image_hash}, tracksCount={len(tracks)}")
+        
+        # 3. Find target drum track index using smart ranking
+        candidates = []
+        for idx, track in enumerate(tracks):
+            track_name = str(track.get("name", "")).lower()
+            instrument = str(track.get("instrument", "")).lower()
             
-            if not revision_id or not image_hash or not tracks:
-                raise Exception(f"Metadata de revisión incompleta en el JSON de Songsterr. revisionId={revision_id}, image={image_hash}, tracksCount={len(tracks)}")
-                
-            print(f"[✓] Extracted: revisionId={revision_id}, image={image_hash}, tracksCount={len(tracks)}")
+            is_drum_inst = "drum" in instrument or "drum" in track_name
+            is_perc = "percussion" in track_name or "percussion" in instrument or "perc" in track_name
             
-            # 3. Find target drum track index using smart ranking
-            candidates = []
-            for idx, track in enumerate(tracks):
-                track_name = str(track.get("name", "")).lower()
-                instrument = str(track.get("instrument", "")).lower()
+            if is_drum_inst or is_perc:
+                exclude_keywords = ["turntable", "scratch", "sample", "synth", "programmed", "loop", "aux", "click", "effect", "sfx"]
+                is_auxiliary = any(kw in track_name or kw in instrument for kw in exclude_keywords)
                 
-                is_drum_inst = "drum" in instrument or "drum" in track_name
-                is_perc = "percussion" in track_name or "percussion" in instrument or "perc" in track_name
-                
-                if is_drum_inst or is_perc:
-                    # Check for negative/auxiliary keywords
-                    exclude_keywords = ["turntable", "scratch", "sample", "synth", "programmed", "loop", "aux", "click", "effect", "sfx"]
-                    is_auxiliary = any(kw in track_name or kw in instrument for kw in exclude_keywords)
+                score = 0
+                if is_drum_inst and not is_auxiliary:
+                    if "kit" in track_name or "drumset" in track_name or "set" in track_name:
+                        score = 4
+                    else:
+                        score = 3
+                elif is_drum_inst and is_auxiliary:
+                    score = 2
+                elif is_perc:
+                    score = 1
                     
-                    score = 0
-                    if is_drum_inst and not is_auxiliary:
-                        # Highest priority: drum instrument, not auxiliary
-                        if "kit" in track_name or "drumset" in track_name or "set" in track_name:
-                            score = 4
-                        else:
-                            score = 3
-                    elif is_drum_inst and is_auxiliary:
-                        score = 2
-                    elif is_perc:
-                        score = 1
-                        
-                    candidates.append((score, idx, track))
+                candidates.append((score, idx, track))
+        
+        candidates.sort(key=lambda x: (-x[0], x[1]))
+        
+        if candidates:
+            best_score, drum_track_idx, target_track = candidates[0]
+            print(f"[✓] Drum track identified at index {drum_track_idx} (Score {best_score}): '{target_track.get('name')}'")
+        else:
+            drum_track_idx = len(tracks) - 1
+            print(f"[!] Warning: No drum track found explicitly. Using fallback track index {drum_track_idx}")
             
-            # Sort candidates by score descending, then by index ascending
-            candidates.sort(key=lambda x: (-x[0], x[1]))
-            
-            if candidates:
-                best_score, drum_track_idx, target_track = candidates[0]
-                print(f"[✓] Drum track identified at index {drum_track_idx} (Score {best_score}): '{target_track.get('name')}'")
-            else:
-                drum_track_idx = len(tracks) - 1
-                print(f"[!] Warning: No drum track found explicitly. Using fallback track index {drum_track_idx}")
+        # 4. Construct CDN JSON URL and fetch
+        cdn_url = f"https://dqsljvtekg760.cloudfront.net/{song_id}/{revision_id}/{image_hash}/{drum_track_idx}.json"
+        print(f"[*] Fetching drum track JSON: {cdn_url}")
+        
+        resp_cdn = requests.get(cdn_url, headers=headers, timeout=20)
+        track_data = resp_cdn.json()
+        
+        # 5. Parse measures, automations, and generate notes
+        notes, song_bpm = parse_songsterr_measures(track_data, initial_bpm=120.0)
+        
+        # Extract list of available drum tracks
+        available_tracks = []
+        for idx, track in enumerate(tracks):
+            track_name = str(track.get("name", "")).lower()
+            instrument = str(track.get("instrument", "")).lower()
+            if "drum" in track_name or "drum" in instrument or "percussion" in track_name:
+                available_tracks.append({
+                    "index": idx,
+                    "name": track.get("name") or track.get("instrument") or f"Track {idx}"
+                })
                 
-            # 4. Construct CDN JSON URL and fetch
-            cdn_url = f"https://dqsljvtekg760.cloudfront.net/{song_id}/{revision_id}/{image_hash}/{drum_track_idx}.json"
-            print(f"[*] Fetching drum track JSON: {cdn_url}")
-            page.goto(cdn_url, timeout=30000)
-            page.wait_for_load_state("networkidle")
-            
-            cdn_json_str = page.evaluate("() => document.body.innerText")
-            track_data = json.loads(cdn_json_str)
-            
-            # 5. Parse measures, automations, and generate notes
-            notes, song_bpm = parse_songsterr_measures(track_data, initial_bpm=120.0)
-            
-            # Extract list of available drum tracks
-            available_tracks = []
-            for idx, track in enumerate(tracks):
-                track_name = str(track.get("name", "")).lower()
-                instrument = str(track.get("instrument", "")).lower()
-                if "drum" in track_name or "drum" in instrument or "percussion" in track_name:
-                    available_tracks.append({
-                        "index": idx,
-                        "name": track.get("name") or track.get("instrument") or f"Track {idx}"
-                    })
-                    
-            print(f"[✓] Successfully parsed {len(notes)} drum notes from Songsterr CDN.")
-            browser.close()
-            return notes, song_bpm, f"{song_title} by {song_artist}", available_tracks, drum_track_idx, song_id, revision_id, image_hash
-            
-        except Exception as e:
-            print("[!] Error in Songsterr pipeline:", e)
-            browser.close()
-            raise e
+        print(f"[✓] Successfully parsed {len(notes)} drum notes from Songsterr CDN.")
+        return notes, song_bpm, f"{song_title} by {song_artist}", available_tracks, drum_track_idx, song_id, revision_id, image_hash
+        
+    except Exception as e:
+        print("[!] Error in Songsterr pipeline:", e)
+        raise e
 
 def parse_songsterr_measures(track_data, initial_bpm=120.0):
     measures = track_data.get("measures", [])

@@ -11,7 +11,11 @@ import json
 import urllib.parse
 import subprocess
 import requests
-import guitarpro
+try:
+    import guitarpro
+except ImportError:
+    guitarpro = None
+
 from process_song import ALESIS_NITRO_MAP
 
 def parse_guitarpro_file(gp_path):
