@@ -1,7 +1,7 @@
-# Dockerfile para DrumPlay 🥁
+# Dockerfile para DrumPlay 🥁 (Optimizado para CPU)
 FROM python:3.10-slim
 
-# Instalar dependencias del sistema necesarias para audio, C compilation y portaudio (omnizart/pyaudio)
+# Instalar dependencias del sistema necesarias para audio, compilación y portaudio
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     libsndfile1 \
@@ -15,8 +15,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 
 # Copiar requerimientos e instalar dependencias de Python
+# Nota: Instalar PyTorch CPU primero ahorra >5.5 GB de descargas inútiles de CUDA GPU en servidores sin GPU
 COPY backend/requirements.txt /app/backend/requirements.txt
 RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
     pip install --no-cache-dir -r /app/backend/requirements.txt && \
     pip install --no-cache-dir gunicorn
 
