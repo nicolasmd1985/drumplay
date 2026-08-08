@@ -9,15 +9,20 @@ __pycache__/
 .pytest_cache/
 
 # Carpetas de datos y cargas dinámicas (Caché y Archivos de Audio pesados)
-uploads/
-output/
-demo/tracks.json
+uploads/*
+!uploads/.gitkeep
+output/*
+!output/.gitkeep
 
-# Archivos de audio y partituras binarias en la raíz
-*.mp3
-*.wav
+# Excluir MIDIs sueltos excepto los de la carpeta demo/
 *.mid
 *.midi
+!demo/*.mid
+!demo/*.midi
+
+# Excluir archivos de audio y partituras binarias
+*.mp3
+*.wav
 *.gpx
 *.gp3
 *.gp4
@@ -29,11 +34,12 @@ demo/tracks.json
 .system_generated/
 .antigravityignore
 
-# Configuraciones del IDE y sistema operativo
+# Configuraciones del IDE, scripts locales y temporales
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 connect_gcp.sh
 scratch/
-
+korn_66684.mid
+test_korn.mid
