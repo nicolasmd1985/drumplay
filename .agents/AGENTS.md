@@ -60,13 +60,14 @@ DrumPlay/
 - **Reason**: Playwright/headless Chromium and HTML web scraping are blocked or slow in headless Docker slim containers. Direct REST API calls fetch tab JSONs in <1s with 100% reliability.
 
 ### Frontend API URL Binding (`js/app.js`)
-- `backendBase` is bound dynamically:
+- `backendBase` is bound dynamically with path prefix awareness:
   ```javascript
+  const pathPrefix = window.location.pathname.startsWith('/drumplay') ? '/drumplay' : '';
   const backendBase = (window.location.origin && window.location.origin.startsWith('http')) 
-    ? window.location.origin 
+    ? `${window.location.origin}${pathPrefix}` 
     : 'http://' + window.location.hostname + ':5000';
   ```
-- **Reason**: Supports local execution (`:5000`), reverse proxy paths (`/drumplay/`), and subdomains (`drumplay.nicolasmahecha.com`) without hardcoding host or port.
+- **Reason**: Supports local execution (`:5000`), reverse proxy paths (`https://nicolasmahecha.com/drumplay/`), and subdomains (`drumplay.nicolasmahecha.com`) without hardcoding host, port, or path.
 
 ---
 

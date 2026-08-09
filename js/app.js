@@ -385,7 +385,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         const forceReprocessCheckbox = document.getElementById('forceReprocessCheckbox');
         const forceReprocess = forceReprocessCheckbox ? forceReprocessCheckbox.checked : false;
 
-        const backendBase = (window.location.origin && window.location.origin.startsWith('http')) ? window.location.origin : 'http://' + window.location.hostname + ':5000';
+        const pathPrefix = window.location.pathname.startsWith('/drumplay') ? '/drumplay' : '';
+        const backendBase = (window.location.origin && window.location.origin.startsWith('http')) 
+          ? `${window.location.origin}${pathPrefix}` 
+          : 'http://' + window.location.hostname + ':5000';
         const formData = new FormData();
         formData.append('audio_file', audioFile);
         formData.append('force_reprocess', forceReprocess ? 'true' : 'false');
