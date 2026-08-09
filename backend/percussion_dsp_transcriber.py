@@ -72,10 +72,11 @@ def direct_audio_dsp_transcribe(audio_path):
         times_cym = librosa.frames_to_time(frames_cym, sr=sr)
 
         # Helper: Snap timestamps to nearest 16th-note grid point
+        grid_arr = np.array(grid_16th) if grid_16th else None
         def snap_to_16th(t_sec):
-            if not grid_16th: return t_sec
-            idx = np.argmin(np.abs(np.array(grid_16th) - t_sec))
-            nearest = grid_16th[idx]
+            if grid_arr is None or len(grid_arr) == 0: return t_sec
+            idx = np.argmin(np.abs(grid_arr - t_sec))
+            nearest = grid_arr[idx]
             if abs(nearest - t_sec) < 0.09:
                 return float(nearest)
             return float(t_sec)

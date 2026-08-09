@@ -43,11 +43,14 @@ def fast_cross_correlation_sync(midi_notes, audio_path, midi_bpm=120.0):
                     drums_wav_path = cached_drums_clean
                     print(f"[✓] Using cached Demucs drums track (Clean): {drums_wav_path}")
                 else:
-                    from process_song import separate_stems_demucs
-                    drums_path, _ = separate_stems_demucs(audio_path, os.path.abspath("output"))
-                    if drums_path and os.path.exists(drums_path):
-                        drums_wav_path = drums_path
-                        print(f"[✓] Demucs drum separation completed: {drums_wav_path}")
+                    if os.environ.get("ENABLE_DEMUCS", "false").lower() == "true":
+                        from process_song import separate_stems_demucs
+                        drums_path, _ = separate_stems_demucs(audio_path, os.path.abspath("output"))
+                        if drums_path and os.path.exists(drums_path):
+                            drums_wav_path = drums_path
+                            print(f"[✓] Demucs drum separation completed: {drums_wav_path}")
+                    else:
+                        print(f"[*] Skipping live Demucs stem separation on CPU server for fast execution.")
         except Exception as de:
             print(f"[!] Warning running Demucs separation: {de}. Falling back to original audio.")
 
