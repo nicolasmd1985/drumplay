@@ -138,12 +138,12 @@ document.addEventListener('DOMContentLoaded', async () => {
           trackSelector.disabled = true;
           if (songTitleElem) songTitleElem.textContent = "Cambiando partitura...";
           
-          const cleanName = currentTrackData.clean_name || currentTrackData.title.split(' by ')[0].trim();
+          const pathPrefix = window.location.pathname.startsWith('/drumplay') ? '/drumplay' : '';
+          const backendBase = (window.location.origin && window.location.origin.startsWith('http')) 
+            ? `${window.location.origin}${pathPrefix}` 
+            : 'http://' + window.location.hostname + ':5000';
           
-          const backendPort = 5000;
-          const backendHost = `http://${window.location.hostname}:${backendPort}`;
-          
-          const response = await fetch(`${backendHost}/api/switch-track`, {
+          const response = await fetch(`${backendBase}/api/switch-track`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json'
