@@ -28,10 +28,12 @@ ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 app = Flask(__name__, static_folder=ROOT_DIR, static_url_path='')
 CORS(app)
 
-UPLOAD_FOLDER = os.path.abspath("uploads")
-OUTPUT_FOLDER = os.path.abspath("output")
+UPLOAD_FOLDER = os.path.join(ROOT_DIR, "uploads")
+OUTPUT_FOLDER = os.path.join(ROOT_DIR, "output")
+DEMO_FOLDER = os.path.join(ROOT_DIR, "demo")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 os.makedirs(OUTPUT_FOLDER, exist_ok=True)
+os.makedirs(DEMO_FOLDER, exist_ok=True)
 
 def get_audio_duration(audio_path):
     try:
@@ -101,7 +103,7 @@ def process_song_endpoint():
                 print(f"[✓] CACHE HIT: Found previously processed data for '{clean_name}'. Serving instantly.")
                 
                 # Overwrite demo/tracks.json
-                demo_tracks_path = os.path.abspath("demo/tracks.json")
+                demo_tracks_path = os.path.join(DEMO_FOLDER, "tracks.json")
                 with open(demo_tracks_path, "w", encoding="utf-8") as tf:
                     json.dump(cached_data, tf, indent=2, ensure_ascii=False)
                 
@@ -174,7 +176,7 @@ def process_song_endpoint():
 
     # FORZAR ESCRITURA FÍSICA: Sobrescribir demo/tracks.json
     try:
-        demo_tracks_path = os.path.abspath("demo/tracks.json")
+        demo_tracks_path = os.path.join(DEMO_FOLDER, "tracks.json")
         with open(demo_tracks_path, "w", encoding="utf-8") as tf:
             json.dump(resp_data, tf, indent=2, ensure_ascii=False)
         print(f"[✓] Overwrote demo/tracks.json physically with new synced score data.")
@@ -255,7 +257,7 @@ def switch_track_endpoint():
             json.dump(cached_data, f, indent=2, ensure_ascii=False)
             
         # Overwrite demo/tracks.json
-        demo_tracks_path = os.path.abspath("demo/tracks.json")
+        demo_tracks_path = os.path.join(DEMO_FOLDER, "tracks.json")
         with open(demo_tracks_path, "w", encoding="utf-8") as tf:
             json.dump(cached_data, tf, indent=2, ensure_ascii=False)
             

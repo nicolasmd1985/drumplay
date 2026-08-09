@@ -79,7 +79,7 @@ jobs:
             # Esperar arranque y verificar Health Check
             echo "⏳ Verifying health check..."
             sleep 10
-            if curl -f http://localhost:5005/api/health; then
+            if curl -f http://localhost:5000/api/health; then
               echo "✅ DrumPlay deployed successfully in seconds!"
             else
               echo "❌ Health check failed!"

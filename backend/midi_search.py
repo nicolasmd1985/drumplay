@@ -71,55 +71,62 @@ def scrape_songsterr_score(song_query):
     song_artist = "Unknown"
 
     try:
+        playwright_success = False
         if sync_playwright is not None:
-            with sync_playwright() as p:
-                browser = p.chromium.launch(headless=True)
-                context = browser.new_context(user_agent=headers["User-Agent"])
-                page = context.new_page()
-                try:
-                    encoded_query = urllib.parse.quote(cleaned)
-                    search_url = f"https://www.songsterr.com/api/search?pattern={encoded_query}"
-                    print(f"[*] Querying Songsterr search (playwright): {search_url}")
-                    page.goto(search_url, timeout=30000)
-                    page.wait_for_load_state("networkidle")
-                    
-                    raw_text = page.evaluate("() => document.body.innerText")
-                    search_data = json.loads(raw_text)
-                    records = search_data.get("records", [])
-                    
-                    if not records or not isinstance(records, list):
-                        raise Exception(f"No se encontraron canciones en Songsterr para '{cleaned}'.")
+            try:
+                with sync_playwright() as p:
+                    browser = p.chromium.launch(headless=True)
+                    context = browser.new_context(user_agent=headers["User-Agent"])
+                    page = context.new_page()
+                    try:
+                        encoded_query = urllib.parse.quote(cleaned)
+                        search_url = f"https://www.songsterr.com/api/search?pattern={encoded_query}"
+                        print(f"[*] Querying Songsterr search (playwright): {search_url}")
+                        page.goto(search_url, timeout=30000)
+                        page.wait_for_load_state("networkidle")
                         
-                    song_meta = records[0]
-                    song_id = song_meta["songId"]
-                    song_title = song_meta.get("title", "Unknown")
-                    song_artist = song_meta.get("artist", "Unknown")
-                    print(f"[✓] Found Songsterr candidate: '{song_title}' by '{song_artist}' (ID: {song_id})")
-                    
-                    def slugify(text):
-                        text = text.lower()
-                        text = re.sub(r'[^a-z0-9\s-]', '', text)
-                        text = re.sub(r'[\s-]+', '-', text)
-                        return text.strip('-')
+                        raw_text = page.evaluate("() => document.body.innerText")
+                        search_data = json.loads(raw_text)
+                        records = search_data.get("records", [])
                         
-                    artist_slug = slugify(song_artist)
-                    title_slug = slugify(song_title)
-                    song_url = f"https://www.songsterr.com/a/wsa/{artist_slug}-{title_slug}-drum-tab-s{song_id}"
-                    
-                    print(f"[*] Loading tab page with slug URL: {song_url}")
-                    page.goto(song_url, timeout=40000)
-                    page.wait_for_load_state("networkidle")
-                    
-                    scripts = page.query_selector_all("script")
-                    for s in scripts:
-                        t = s.get_attribute("type") or ""
-                        inner = s.inner_html() or ""
-                        if t == "application/json" and "revisionId" in inner:
-                            app_data_str = inner
-                            break
-                finally:
-                    browser.close()
-        else:
+                        if not records or not isinstance(records, list):
+                            raise Exception(f"No se encontraron canciones en Songsterr para '{cleaned}'.")
+                            
+                        song_meta = records[0]
+                        song_id = song_meta["songId"]
+                        song_title = song_meta.get("title", "Unknown")
+                        song_artist = song_meta.get("artist", "Unknown")
+                        print(f"[✓] Found Songsterr candidate: '{song_title}' by '{song_artist}' (ID: {song_id})")
+                        
+                        def slugify(text):
+                            text = text.lower()
+                            text = re.sub(r'[^a-z0-9\s-]', '', text)
+                            text = re.sub(r'[\s-]+', '-', text)
+                            return text.strip('-')
+                            
+                        artist_slug = slugify(song_artist)
+                        title_slug = slugify(song_title)
+                        song_url = f"https://www.songsterr.com/a/wsa/{artist_slug}-{title_slug}-drum-tab-s{song_id}"
+                        
+                        print(f"[*] Loading tab page with slug URL: {song_url}")
+                        page.goto(song_url, timeout=40000)
+                        page.wait_for_load_state("networkidle")
+                        
+                        scripts = page.query_selector_all("script")
+                        for s in scripts:
+                            t = s.get_attribute("type") or ""
+                            inner = s.inner_html() or ""
+                            if t == "application/json" and "revisionId" in inner:
+                                app_data_str = inner
+                                break
+                        playwright_success = True
+                    finally:
+                        browser.close()
+            except Exception as pw_err:
+                print(f"[!] Playwright launch failed ({pw_err}). Falling back to lightweight requests scraper...")
+                playwright_success = False
+
+        if not playwright_success:
             encoded_query = urllib.parse.quote(cleaned)
             search_url = f"https://www.songsterr.com/api/search?pattern={encoded_query}"
             print(f"[*] Querying Songsterr search (requests): {search_url}")
