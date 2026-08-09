@@ -46,13 +46,18 @@ jobs:
     steps:
       - name: Deploy via SSH to GCP
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         with:
           host: ${{ secrets.GCP_HOST }}
           username: ${{ secrets.GCP_USER }}
           key: ${{ secrets.GCP_SSH_KEY }}
           port: 22
-          command_timeout: 10m
-          timeout: 10m
+          command_timeout: 30m
+          timeout: 30m
+          envs: GITHUB_TOKEN,GITHUB_ACTOR,GITHUB_REPOSITORY
           script: |
             echo "🚀 Starting fast DrumPlay deployment on GCP..."
             
@@ -62,7 +67,7 @@ jobs:
             # Clonar si no existe, o hacer pull si ya existe
             if [ ! -d "$PROJECT_DIR" ]; then
               echo "📦 Cloning repository..."
-              git clone https://github.com/${{ github.repository }}.git "$PROJECT_DIR"
+              git clone https://github.com/${GITHUB_REPOSITORY}.git "$PROJECT_DIR"
             else
               echo "🔄 Pulling latest repository changes..."
               cd "$PROJECT_DIR"
@@ -72,9 +77,12 @@ jobs:
             
             cd "$PROJECT_DIR"
             
-            echo "🐳 Pulling latest pre-built Docker image from GHCR and restarting container..."
-            docker compose pull
-            docker compose up -d
+            echo "🔐 Authenticating with GitHub Container Registry..."
+            echo "${GITHUB_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin || true
+            
+            echo "🐳 Pulling pre-built image from GHCR & launching container..."
+            docker compose pull || docker-compose pull
+            docker compose up -d --no-build || docker-compose up -d --no-build
             
             # Esperar arranque y verificar Health Check
             echo "⏳ Verifying health check..."

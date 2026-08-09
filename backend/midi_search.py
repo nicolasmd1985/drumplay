@@ -129,9 +129,11 @@ def scrape_songsterr_score(song_query):
         if not playwright_success:
             encoded_query = urllib.parse.quote(cleaned)
             search_url = f"https://www.songsterr.com/api/search?pattern={encoded_query}"
-            print(f"[*] Querying Songsterr search (requests): {search_url}")
+            print(f"[*] Querying Songsterr search (API): {search_url}")
             resp = requests.get(search_url, headers=headers, timeout=15)
-            records = resp.json()
+            search_data = resp.json()
+            records = search_data.get("records", []) if isinstance(search_data, dict) else search_data
+            
             if not records or not isinstance(records, list):
                 raise Exception(f"No se encontraron canciones en Songsterr para '{cleaned}'.")
                 
@@ -141,38 +143,24 @@ def scrape_songsterr_score(song_query):
             song_artist = song_meta.get("artist", "Unknown")
             print(f"[✓] Found Songsterr candidate: '{song_title}' by '{song_artist}' (ID: {song_id})")
             
-            def slugify(text):
-                text = text.lower()
-                text = re.sub(r'[^a-z0-9\s-]', '', text)
-                text = re.sub(r'[\s-]+', '-', text)
-                return text.strip('-')
-                
-            artist_slug = slugify(song_artist)
-            title_slug = slugify(song_title)
-            song_url = f"https://www.songsterr.com/a/wsa/{artist_slug}-{title_slug}-drum-tab-s{song_id}"
-            print(f"[*] Loading tab page (requests): {song_url}")
-            page_resp = requests.get(song_url, headers=headers, timeout=15)
-            soup = BeautifulSoup(page_resp.text, "html.parser")
-            for s in soup.find_all("script"):
-                t = s.get("type") or ""
-                inner = s.string or ""
-                if t == "application/json" and "revisionId" in inner:
-                    app_data_str = inner
-                    break
-
-        if not app_data_str:
-            raise Exception("No se pudo extraer la metadata de la revisión de la página de Songsterr.")
+            meta_url = f"https://www.songsterr.com/api/meta/{song_id}"
+            print(f"[*] Querying Songsterr meta (API): {meta_url}")
+            meta_resp = requests.get(meta_url, headers=headers, timeout=15)
+            meta_data = meta_resp.json()
             
-        app_data = json.loads(app_data_str)
-        
-        # Direct traversal of pre-rendered state keys
-        song_id = app_data.get("stack", {}).get("songId", song_id)
-        revision_id = app_data.get("stack", {}).get("revisionId")
-        meta_current = app_data.get("meta", {}).get("current", {})
-        if meta_current is None:
-            meta_current = {}
-        image_hash = meta_current.get("image")
-        tracks = meta_current.get("tracks", [])
+            revision_id = meta_data.get("revisionId")
+            image_hash = meta_data.get("image")
+            tracks = meta_data.get("tracks", [])
+        else:
+            if not app_data_str:
+                raise Exception("No se pudo extraer la metadata de la revisión de la página de Songsterr.")
+                
+            app_data = json.loads(app_data_str)
+            song_id = app_data.get("stack", {}).get("songId", song_id)
+            revision_id = app_data.get("stack", {}).get("revisionId")
+            meta_current = app_data.get("meta", {}).get("current", {}) or {}
+            image_hash = meta_current.get("image")
+            tracks = meta_current.get("tracks", [])
         
         if not revision_id or not image_hash or not tracks:
             raise Exception(f"Metadata de revisión incompleta en el JSON de Songsterr. revisionId={revision_id}, image={image_hash}, tracksCount={len(tracks)}")
