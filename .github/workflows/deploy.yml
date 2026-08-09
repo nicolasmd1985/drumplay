@@ -82,13 +82,16 @@ jobs:
             
             echo "🐳 Pulling pre-built image from GHCR & launching container..."
             docker compose pull || docker-compose pull
-            docker compose up -d --no-build || docker-compose up -d --no-build
+            docker compose up -d --remove-orphans --no-build || docker-compose up -d --remove-orphans --no-build
             
             # Esperar arranque y verificar Health Check
             echo "⏳ Verifying health check..."
             sleep 10
             if curl -f http://localhost:5000/api/health; then
               echo "✅ DrumPlay deployed successfully in seconds!"
+              echo "🧹 Cleaning orphan containers & unused images..."
+              docker container prune -f || true
+              docker image prune -f || true
             else
               echo "❌ Health check failed!"
               docker logs drumplay-app
