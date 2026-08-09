@@ -7,14 +7,43 @@ on:
       - main
 
 jobs:
-  deploy:
-    name: Deploy to GCP Server
+  build-and-push:
+    name: Build & Push Docker Image to GHCR
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ghcr.io/${{ github.repository }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to GCP Server
+    needs: build-and-push
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Deploy via SSH to GCP
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -22,11 +51,10 @@ jobs:
           username: ${{ secrets.GCP_USER }}
           key: ${{ secrets.GCP_SSH_KEY }}
           port: 22
-          command_timeout: 30m
-          timeout: 30m
+          command_timeout: 10m
+          timeout: 10m
           script: |
-
-            echo "🚀 Starting DrumPlay deployment on GCP..."
+            echo "🚀 Starting fast DrumPlay deployment on GCP..."
             
             # Directorio del proyecto en el servidor
             PROJECT_DIR="$HOME/DrumPlay"
@@ -36,7 +64,7 @@ jobs:
               echo "📦 Cloning repository..."
               git clone https://github.com/${{ github.repository }}.git "$PROJECT_DIR"
             else
-              echo "🔄 Pulling latest changes..."
+              echo "🔄 Pulling latest repository changes..."
               cd "$PROJECT_DIR"
               git fetch origin
               git reset --hard origin/master || git reset --hard origin/main
@@ -44,16 +72,15 @@ jobs:
             
             cd "$PROJECT_DIR"
             
-            # Construir y levantar contenedores Docker
-            echo "🐳 Building and starting Docker containers..."
-            docker compose down || true
-            docker compose up --build -d
+            echo "🐳 Pulling latest pre-built Docker image from GHCR and restarting container..."
+            docker compose pull
+            docker compose up -d
             
             # Esperar arranque y verificar Health Check
             echo "⏳ Verifying health check..."
             sleep 10
             if curl -f http://localhost:5005/api/health; then
-              echo "✅ DrumPlay deployed successfully!"
+              echo "✅ DrumPlay deployed successfully in seconds!"
             else
               echo "❌ Health check failed!"
               docker logs drumplay-app

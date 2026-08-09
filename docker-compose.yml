@@ -1,7 +1,6 @@
-version: '3.8'
-
 services:
   drumplay:
+    image: ghcr.io/nicolasmd1985/drumplay:latest
     build:
       context: .
       dockerfile: Dockerfile
