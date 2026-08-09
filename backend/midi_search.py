@@ -12,7 +12,10 @@ import re
 import json
 import urllib.parse
 import requests
-from bs4 import BeautifulSoup
+try:
+    from bs4 import BeautifulSoup
+except ImportError:
+    BeautifulSoup = None
 
 try:
     from playwright.sync_api import sync_playwright
