@@ -23,7 +23,7 @@ ALESIS_NITRO_MAP = {
     44: {"name": "Hi-Hat Pedal", "line": 0, "color": "#2563EB", "code": "HH_PEDAL"}, # Darker Blue
     48: {"name": "Tom 1 (High)", "line": 1, "color": "#F59E0B", "code": "TOM1"},    # Amber Orange
     45: {"name": "Tom 2 (Mid)", "line": 2, "color": "#EAB308", "code": "TOM2"},     # Yellow
-    43: {"name": "Tom 3 (Low/Floor)", "line": 4, "color": "#8B5CF6", "code": "TOM3"},# Purple
+    43: {"name": "Tom 3 (Low/Floor)", "line": 4, "color": "#A855F7", "code": "TOM3"},# Bright Neon Purple
     49: {"name": "Crash Cymbal", "line": 0, "color": "#06B6D4", "code": "CRASH"},  # Cyan
     51: {"name": "Ride Cymbal", "line": 0, "color": "#EC4899", "code": "RIDE"},   # Pink / Magenta
     53: {"name": "Ride Bell", "line": 0, "color": "#EC4899", "code": "RIDE"},     # Pink / Magenta

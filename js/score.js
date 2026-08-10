@@ -263,8 +263,21 @@ class ScoreCanvas {
       const isOpenHH = padCode === 'HH_OPEN';
       const isClosedHH = padCode === 'HH_CLOSED' || padCode === 'HH_PEDAL';
 
-      let noteColor = overrideColor || note.color || '#3b82f6';
-      if (isOpenHH) noteColor = '#38bdf8'; // Sky Blue for Open HH
+      const PAD_COLOR_MAP = {
+        'KICK': '#10B981',       // Emerald Green
+        'SNARE': '#EF4444',      // Red
+        'SNARE_RIM': '#F87171',  // Light Red
+        'HH_CLOSED': '#3B82F6',  // Blue
+        'HH_OPEN': '#60A5FA',    // Light Blue
+        'HH_PEDAL': '#2563EB',   // Darker Blue
+        'TOM1': '#F59E0B',       // Amber Orange
+        'TOM2': '#EAB308',       // Yellow
+        'TOM3': '#A855F7',       // Bright Neon Purple
+        'CRASH': '#06B6D4',      // Cyan
+        'RIDE': '#EC4899'        // Pink / Magenta
+      };
+
+      let noteColor = overrideColor || PAD_COLOR_MAP[padCode] || note.color || '#3b82f6';
 
       ctx.save();
       ctx.translate(x, y);
@@ -278,18 +291,18 @@ class ScoreCanvas {
 
       if (isOpenHH) {
         // Open Hi-Hat: Glowing Hollow Box + 'o' Ring Accent Above Stem
-        ctx.fillStyle = 'rgba(14, 165, 233, 0.25)';
+        ctx.fillStyle = 'rgba(96, 165, 250, 0.25)';
         this.drawRoundedRect(ctx, -this.noteWidth / 2, -this.noteHeight / 2, this.noteWidth, this.noteHeight, 4);
         ctx.fill();
 
-        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeStyle = '#60A5FA';
         ctx.lineWidth = 2.2;
         ctx.stroke();
 
         // Draw Open 'o' Accent Circle above the note stem
         ctx.beginPath();
         ctx.arc(0, -20, 5, 0, Math.PI * 2);
-        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeStyle = '#60A5FA';
         ctx.lineWidth = 2;
         ctx.stroke();
       } else {
@@ -313,15 +326,18 @@ class ScoreCanvas {
       }
 
       // Symbol Badge inside Note Head
-      ctx.fillStyle = isOpenHH ? '#38bdf8' : (overrideColor ? '#ffffff' : '#000000');
-      ctx.font = 'bold 9px "Outfit", monospace';
+      ctx.fillStyle = isOpenHH ? '#60A5FA' : (overrideColor ? '#ffffff' : '#ffffff');
+      ctx.font = 'bold 8.5px "Outfit", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       let symbol = '';
       if (isOpenHH) symbol = 'O';
-      else if (isClosedHH) symbol = 'X';
-      else if (padCode === 'RIDE') symbol = 'R';
-      else if (padCode === 'CRASH') symbol = 'C';
+      else if (isClosedHH) symbol = 'HH';
+      else if (padCode === 'TOM1') symbol = 'T1';
+      else if (padCode === 'TOM2') symbol = 'T2';
+      else if (padCode === 'TOM3') symbol = 'T3';
+      else if (padCode === 'RIDE') symbol = 'RD';
+      else if (padCode === 'CRASH') symbol = 'CR';
       else if (padCode === 'SNARE' || padCode === 'SNARE_RIM') symbol = 'S';
       else if (padCode === 'KICK') symbol = 'K';
 

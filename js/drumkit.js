@@ -39,6 +39,12 @@ class DrumkitSVG {
             <stop offset="100%" stop-color="#78350F" stop-opacity="1"/>
           </radialGradient>
 
+          <radialGradient id="tom3Grad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#C084FC" stop-opacity="0.9"/>
+            <stop offset="75%" stop-color="#9333EA" stop-opacity="0.8"/>
+            <stop offset="100%" stop-color="#581C87" stop-opacity="1"/>
+          </radialGradient>
+
           <radialGradient id="cymbalGrad" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.9"/>
             <stop offset="70%" stop-color="#0284C7" stop-opacity="0.8"/>
@@ -54,32 +60,32 @@ class DrumkitSVG {
         <g class="drum-pad" id="pad-KICK" data-pad="KICK">
           <circle cx="160" cy="245" r="44" fill="url(#kickGrad)" stroke="#10B981" stroke-width="2"/>
           <circle cx="160" cy="245" r="26" fill="none" stroke="rgba(255,255,255,0.3)" stroke-dasharray="4 3"/>
-          <text x="160" y="249" font-size="10" font-weight="bold" fill="#FFF" text-anchor="middle">KICK</text>
+          <text x="160" y="249" font-size="10" font-weight="bold" fill="#FFF" text-anchor="middle">KICK (K)</text>
         </g>
 
         <!-- 2. Snare Drum (Center Left) -->
         <g class="drum-pad" id="pad-SNARE" data-pad="SNARE">
           <circle cx="105" cy="185" r="32" fill="url(#snareGrad)" stroke="#EF4444" stroke-width="2.5"/>
           <circle cx="105" cy="185" r="24" fill="none" stroke="rgba(255,255,255,0.4)"/>
-          <text x="105" y="189" font-size="10" font-weight="bold" fill="#FFF" text-anchor="middle">SNARE</text>
+          <text x="105" y="189" font-size="10" font-weight="bold" fill="#FFF" text-anchor="middle">SNARE (S)</text>
         </g>
 
         <!-- 3. Tom 1 (Upper Left) -->
         <g class="drum-pad" id="pad-TOM1" data-pad="TOM1">
           <circle cx="120" cy="115" r="24" fill="url(#tomGrad)" stroke="#F59E0B" stroke-width="2"/>
-          <text x="120" y="118" font-size="9" font-weight="bold" fill="#FFF" text-anchor="middle">TOM 1</text>
+          <text x="120" y="118" font-size="9" font-weight="bold" fill="#FFF" text-anchor="middle">TOM 1 (T1)</text>
         </g>
 
         <!-- 4. Tom 2 (Upper Right) -->
         <g class="drum-pad" id="pad-TOM2" data-pad="TOM2">
           <circle cx="200" cy="115" r="24" fill="url(#tomGrad)" stroke="#EAB308" stroke-width="2"/>
-          <text x="200" y="118" font-size="9" font-weight="bold" fill="#FFF" text-anchor="middle">TOM 2</text>
+          <text x="200" y="118" font-size="9" font-weight="bold" fill="#FFF" text-anchor="middle">TOM 2 (T2)</text>
         </g>
 
         <!-- 5. Tom 3 / Floor Tom (Center Right) -->
         <g class="drum-pad" id="pad-TOM3" data-pad="TOM3">
-          <circle cx="225" cy="185" r="32" fill="url(#tomGrad)" stroke="#8B5CF6" stroke-width="2"/>
-          <text x="225" y="189" font-size="10" font-weight="bold" fill="#FFF" text-anchor="middle">TOM 3</text>
+          <circle cx="225" cy="185" r="32" fill="url(#tom3Grad)" stroke="#A855F7" stroke-width="2.5"/>
+          <text x="225" y="189" font-size="9.5" font-weight="bold" fill="#FFF" text-anchor="middle">TOM 3 (T3)</text>
         </g>
 
         <!-- 6. Hi-Hat Cymbal (Far Left) -->

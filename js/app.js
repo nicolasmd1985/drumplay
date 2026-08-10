@@ -143,6 +143,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? `${window.location.origin}${pathPrefix}` 
             : 'http://' + window.location.hostname + ':5000';
           
+          const cleanName = currentTrackData.clean_name || currentTrackData.title || '';
+          
           const response = await fetch(`${backendBase}/api/switch-track`, {
             method: 'POST',
             headers: {

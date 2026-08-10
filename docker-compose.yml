@@ -13,6 +13,8 @@ services:
       - ./uploads:/app/uploads
       - ./output:/app/output
       - ./demo:/app/demo
+      - ./js:/app/js
+      - ./index.html:/app/index.html
     environment:
       - PORT=5000
     healthcheck:

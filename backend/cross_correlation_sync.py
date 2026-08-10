@@ -92,24 +92,39 @@ def fast_cross_correlation_sync(midi_notes, audio_path, midi_bpm=120.0):
         if np.max(gp_vector) > 0:
             gp_vector = gp_vector / np.max(gp_vector)
 
-        # 4. Perform cross-correlation over the entire song duration
+        # 4. Perform Intro-Anchored Cross-Correlation
         import scipy.signal
-        correlation = scipy.signal.correlate(onset_env, gp_vector, mode='full')
-        lags = scipy.signal.correlation_lags(len(onset_env), len(gp_vector), mode='full')
-
-        # Limit search window to ±15.0 seconds
-        max_lag_sec = 15.0
+        
+        # Bounded search window: ±3.5 seconds (prevents false jumps to distant measures)
+        max_lag_sec = 3.5
         max_lag_frames = int(max_lag_sec * fps)
+        
+        # Full Song Correlation
+        correlation_full = scipy.signal.correlate(onset_env, gp_vector, mode='full')
+        lags = scipy.signal.correlation_lags(len(onset_env), len(gp_vector), mode='full')
+        
         valid_mask = (lags >= -max_lag_frames) & (lags <= max_lag_frames)
         
+        # Intro Section Focus (First 40 seconds) for clean start alignment
+        intro_frames = int(min(len(onset_env), 40 * fps))
+        if intro_frames > 0:
+            corr_intro = scipy.signal.correlate(onset_env[:intro_frames], gp_vector[:intro_frames], mode='full')
+            lags_intro = scipy.signal.correlation_lags(len(onset_env[:intro_frames]), len(gp_vector[:intro_frames]), mode='full')
+            mask_intro = (lags_intro >= -max_lag_frames) & (lags_intro <= max_lag_frames)
+            
+            # Combine full song and intro correlation with 60/40 weighting
+            intro_scaled = np.interp(lags[valid_mask], lags_intro[mask_intro], corr_intro[mask_intro], left=0, right=0)
+            combined_corr = 0.6 * correlation_full[valid_mask] + 0.4 * intro_scaled
+        else:
+            combined_corr = correlation_full[valid_mask]
+            
         valid_lags = lags[valid_mask]
-        valid_corr = correlation[valid_mask]
 
-        if len(valid_corr) > 0:
-            best_idx = np.argmax(valid_corr)
+        if len(combined_corr) > 0:
+            best_idx = np.argmax(combined_corr)
             best_lag_frames = valid_lags[best_idx]
             global_offset_sec = float(best_lag_frames / fps)
-            print(f"[✓] Full-Song Correlation Sync SUCCESS! Peak at lag: {best_lag_frames} frames ({global_offset_sec*1000.0:.1f}ms)")
+            print(f"[✓] Intro-Anchored Correlation Sync SUCCESS! Peak at lag: {best_lag_frames} frames ({global_offset_sec*1000.0:.1f}ms)")
         else:
             global_offset_sec = 0.0
             print(f"[!] No valid correlation peak found. Using 0.0s offset.")

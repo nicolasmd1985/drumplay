@@ -155,7 +155,7 @@ def process_song_endpoint():
 
     # 4. HYBRID ENSEMBLE SNAP: Micro-tune every note to exact transient
     try:
-        synced_notes, snapped_count = hybrid_ensemble_snap(synced_notes, audio_path, max_snap_window_sec=0.04)
+        synced_notes, snapped_count = hybrid_ensemble_snap(synced_notes, audio_path, max_snap_window_sec=0.08)
     except Exception as e:
         print(f"[!] Hybrid ensemble snap fallback: {e}")
         snapped_count = 0
@@ -255,7 +255,7 @@ def switch_track_endpoint():
         
         # 3. Re-run alignment and snapping
         synced_notes, match_score_pct, lag_ms, _ = fast_cross_correlation_sync(raw_notes, audio_path, song_bpm)
-        synced_notes, snapped_count = hybrid_ensemble_snap(synced_notes, audio_path, max_snap_window_sec=0.04)
+        synced_notes, snapped_count = hybrid_ensemble_snap(synced_notes, audio_path, max_snap_window_sec=0.08)
         
         # 4. Update cached data
         cached_data["notes"] = synced_notes

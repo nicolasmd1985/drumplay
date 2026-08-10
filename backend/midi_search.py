@@ -23,25 +23,25 @@ except ImportError:
     sync_playwright = None
 
 
-# Alesis Nitro Mesh kit map
+# Alesis Nitro Mesh kit map - Color harmonized with SVG Drumkit Visualizer
 ALESIS_NITRO_MAP = {
-    36: {"code": "KICK", "name": "Kick Drum", "line": 9, "color": "#06b6d4"},
-    35: {"code": "KICK", "name": "Kick Drum 2", "line": 9, "color": "#06b6d4"},
-    38: {"code": "SNARE", "name": "Snare Drum", "line": 5, "color": "#ec4899"},
-    40: {"code": "SNARE_RIM", "name": "Snare Rim", "line": 5, "color": "#ec4899"},
-    42: {"code": "HH_CLOSED", "name": "Closed Hi-Hat", "line": 1.5, "color": "#eab308"},
-    46: {"code": "HH_OPEN", "name": "Open Hi-Hat", "line": 1.5, "color": "#eab308"},
-    44: {"code": "HH_PEDAL", "name": "Pedal Hi-Hat", "line": 10, "color": "#a855f7"},
-    48: {"code": "TOM1", "name": "High Tom", "line": 3.5, "color": "#10b981"},
-    45: {"code": "TOM2", "name": "Mid Tom", "line": 4.5, "color": "#10b981"},
-    43: {"code": "TOM3", "name": "Floor Tom", "line": 6.5, "color": "#10b981"},
-    41: {"code": "TOM3", "name": "Floor Tom 2", "line": 6.5, "color": "#10b981"},
-    49: {"code": "CRASH", "name": "Crash Cymbal", "line": -0.5, "color": "#f97316"},
-    57: {"code": "CRASH", "name": "Crash Cymbal 2", "line": -0.5, "color": "#f97316"},
-    51: {"code": "RIDE", "name": "Ride Cymbal", "line": 0, "color": "#3b82f6"},
-    53: {"code": "RIDE", "name": "Ride Bell", "line": 0, "color": "#3b82f6"},
-    52: {"code": "CRASH", "name": "China Cymbal", "line": -1.5, "color": "#f43f5e"},
-    55: {"code": "CRASH", "name": "Splash Cymbal", "line": -1, "color": "#14b8a6"},
+    36: {"code": "KICK", "name": "Kick Drum", "line": 9, "color": "#10B981"},       # Emerald Green
+    35: {"code": "KICK", "name": "Kick Drum 2", "line": 9, "color": "#10B981"},     # Emerald Green
+    38: {"code": "SNARE", "name": "Snare Drum", "line": 5, "color": "#EF4444"},     # Red
+    40: {"code": "SNARE_RIM", "name": "Snare Rim", "line": 5, "color": "#F87171"},  # Light Red
+    42: {"code": "HH_CLOSED", "name": "Closed Hi-Hat", "line": 1.5, "color": "#3B82F6"}, # Blue
+    46: {"code": "HH_OPEN", "name": "Open Hi-Hat", "line": 1.5, "color": "#60A5FA"},   # Light Blue
+    44: {"code": "HH_PEDAL", "name": "Pedal Hi-Hat", "line": 10, "color": "#2563EB"},  # Dark Blue
+    48: {"code": "TOM1", "name": "High Tom", "line": 3.5, "color": "#F59E0B"},      # Amber Orange
+    45: {"code": "TOM2", "name": "Mid Tom", "line": 4.5, "color": "#EAB308"},       # Yellow
+    43: {"code": "TOM3", "name": "Floor Tom", "line": 6.5, "color": "#A855F7"},     # Bright Neon Purple
+    41: {"code": "TOM3", "name": "Floor Tom 2", "line": 6.5, "color": "#A855F7"},   # Bright Neon Purple
+    49: {"code": "CRASH", "name": "Crash Cymbal", "line": -0.5, "color": "#06B6D4"},# Cyan
+    57: {"code": "CRASH", "name": "Crash Cymbal 2", "line": -0.5, "color": "#06B6D4"}, # Cyan
+    51: {"code": "RIDE", "name": "Ride Cymbal", "line": 0, "color": "#EC4899"},     # Pink / Magenta
+    53: {"code": "RIDE", "name": "Ride Bell", "line": 0, "color": "#EC4899"},       # Pink / Magenta
+    52: {"code": "CRASH", "name": "China Cymbal", "line": -1.5, "color": "#06B6D4"}, # Cyan
+    55: {"code": "CRASH", "name": "Splash Cymbal", "line": -1, "color": "#06B6D4"},  # Cyan
 }
 
 def clean_song_query(filename):
