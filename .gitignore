@@ -13,6 +13,8 @@ uploads/*
 !uploads/.gitkeep
 output/*
 !output/.gitkeep
+scores/*
+!scores/.gitkeep
 
 # Excluir MIDIs sueltos excepto los de la carpeta demo/
 *.mid

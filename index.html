@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DrumPlay MVP - Plataforma Interactiva para Batería Electrónica (Alesis Nitro Mesh)</title>
-  
-  <!-- Google Fonts & Modern Design System -->
+  <title>DrumPlay - Plataforma Interactiva para Batería Electrónica (Alesis Nitro Mesh)</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-  
-  <link rel="stylesheet" href="css/styles.css">
+
+  <link rel="stylesheet" href="css/styles.css?v=5">
 </head>
 <body>
 
@@ -25,16 +24,16 @@
     <div class="header-actions">
       <div class="midi-status-badge" id="midiStatusBadge">
         <div class="midi-status-dot"></div>
-        <span id="midiStatusText">Connecting MIDI...</span>
+        <span id="midiStatusText">Conectando MIDI...</span>
       </div>
 
-      <button class="btn btn-primary" id="loadTrackBtn">
+      <button type="button" class="btn btn-primary" id="loadTrackBtn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
           <polyline points="17 8 12 3 7 8"/>
           <line x1="12" y1="3" x2="12" y2="15"/>
         </svg>
-        Cargar Canción (.mp3/.wav/.json)
+        Cargar MP3 / YouTube
       </button>
     </div>
   </header>
@@ -46,15 +45,15 @@
     <div class="control-bar">
       <!-- Playback Controls -->
       <div class="control-group">
-        <button class="btn btn-primary" id="playPauseBtn">
+        <button type="button" class="btn btn-primary" id="playPauseBtn" title="Reproducir / Pausar (Espacio)">
           <span>▶</span> Play
         </button>
-        <button class="btn" id="rewindBtn" title="Reiniciar canción">
+        <button type="button" class="btn" id="rewindBtn" title="Reiniciar canción (conserva tu calibración)">
           ↺
         </button>
       </div>
 
-      <!-- Playback Progress Bar Strip (Interactive Timeline) -->
+      <!-- Playback Progress Bar Strip -->
       <div class="progress-container">
         <div class="progress-bar" id="progressBar" title="Haz clic para avanzar/retroceder en la canción">
           <div class="progress-fill" id="progressFill"></div>
@@ -62,76 +61,105 @@
         <div class="time-display" id="timeDisplay">0:00 / 0:00</div>
       </div>
 
-      <!-- Time Stretching Speed Selector -->
+      <!-- Pitch-Preserved Speed Selector -->
       <div class="control-group">
         <span class="control-label">Velocidad:</span>
         <div class="speed-buttons">
-          <button class="speed-btn" data-speed="0.5">50%</button>
-          <button class="speed-btn" data-speed="0.75">75%</button>
-          <button class="speed-btn" data-speed="0.9">90%</button>
-          <button class="speed-btn active" data-speed="1.0">100%</button>
-          <button class="speed-btn" data-speed="1.25">125%</button>
+          <button type="button" class="speed-btn" data-speed="0.5">50%</button>
+          <button type="button" class="speed-btn" data-speed="0.75">75%</button>
+          <button type="button" class="speed-btn" data-speed="0.9">90%</button>
+          <button type="button" class="speed-btn active" data-speed="1.0">100%</button>
+          <button type="button" class="speed-btn" data-speed="1.25">125%</button>
         </div>
       </div>
 
-      <!-- Live Sync / Delay Offset Adjustment & Macro Slider -->
-      <div class="control-group" style="border-left: 1px solid var(--border-color); padding-left: 0.8rem;">
-        <span class="control-label" style="color: var(--accent-cyan);">Sincro / Offset:</span>
+      <!-- Live Sync / Delay Offset Adjustment + Persistent Hardware Latency -->
+      <div class="control-group" style="border-left: 1px solid var(--border-color); padding-left: 0.8rem; flex-wrap: wrap;">
+        <span class="control-label" style="color: var(--accent-cyan);">Sincro Canción:</span>
         <div class="speed-buttons">
-          <button class="speed-btn sync-btn" data-nudge="-2000">-2.0s</button>
-          <button class="speed-btn sync-btn" data-nudge="-1000">-1.0s</button>
-          <button class="speed-btn sync-btn" data-nudge="-500">-500ms</button>
-          <button class="speed-btn sync-btn" data-nudge="-100">-100ms</button>
-          <span id="syncOffsetDisplay" style="font-size: 0.8rem; font-family: monospace; font-weight: 700; padding: 0 6px; color: var(--accent-cyan); background: rgba(6,182,212,0.15); border-radius: 4px; border: 1px solid rgba(6,182,212,0.4);">0.0s</span>
-          <button class="speed-btn sync-btn" data-nudge="+100">+100ms</button>
-          <button class="speed-btn sync-btn" data-nudge="+500">+500ms</button>
-          <button class="speed-btn sync-btn" data-nudge="+1000">+1.0s</button>
-          <button class="speed-btn sync-btn" data-nudge="+2000">+2.0s</button>
+          <button type="button" class="speed-btn sync-btn" data-nudge="-500">-500ms</button>
+          <button type="button" class="speed-btn sync-btn" data-nudge="-100">-100ms</button>
+          <button type="button" class="speed-btn sync-btn" data-nudge="-25">-25ms</button>
+          <span id="syncOffsetDisplay" style="font-size: 0.78rem; font-family: monospace; font-weight: 700; padding: 3px 6px; color: var(--accent-cyan); background: rgba(6,182,212,0.15); border-radius: 4px; border: 1px solid rgba(6,182,212,0.4);">0ms</span>
+          <button type="button" class="speed-btn sync-btn" data-nudge="+25">+25ms</button>
+          <button type="button" class="speed-btn sync-btn" data-nudge="+100">+100ms</button>
+          <button type="button" class="speed-btn sync-btn" data-nudge="+500">+500ms</button>
+          <button type="button" class="speed-btn" id="resetSyncBtn" title="Reiniciar ajuste de esta canción a 0ms">0</button>
         </div>
-        <div style="display: flex; align-items: center; gap: 8px; margin-left: 6px;">
-          <input type="range" id="syncSlider" min="-10" max="10" step="0.1" value="0" style="width: 90px; accent-color: var(--accent-cyan); cursor: pointer;" title="Deslizador en vivo de desfase">
+        <input type="range" id="syncSlider" min="-5" max="5" step="0.025" value="0" style="width: 85px; accent-color: var(--accent-cyan); cursor: pointer;" title="Ajuste fino en vivo (-5s a +5s)">
+        <div style="display:flex; align-items:center; gap:5px; margin-left:4px;" title="Latencia fija de tus audífonos o interfaz USB (se guarda automáticamente para todas las canciones)">
+          <span class="control-label" style="font-size:0.68rem;">Kit/Audio:</span>
+          <input type="number" id="hwLatencyInput" min="-300" max="500" step="5" value="0" style="width:58px; padding:3px 5px; border-radius:5px; border:1px solid var(--border-color); background:#0b101b; color:#67e8f9; font-family:var(--font-mono); font-size:0.75rem; text-align:center;">
+          <span style="font-size:0.7rem; color:var(--text-muted);">ms</span>
         </div>
       </div>
 
       <!-- Practice Modes -->
-      <div class="control-group">
-        <span class="control-label">Modo:</span>
+      <div class="control-group" style="flex-wrap: wrap;">
+        <span class="control-label">Práctica:</span>
         <label class="toggle-switch">
           <input type="checkbox" id="waitModeToggle">
           <div class="slider-track"><div class="slider-thumb"></div></div>
-          Espera por Nota
+          Espera (Acordes)
         </label>
 
-        <label class="toggle-switch" style="margin-left: 8px;">
+        <label class="toggle-switch" style="margin-left: 6px;">
           <input type="checkbox" id="loopToggle">
           <div class="slider-track"><div class="slider-thumb"></div></div>
-          Bucle (Loop)
+          Bucle
         </label>
 
-        <label class="toggle-switch" style="margin-left: 8px;">
+        <div class="loop-measure-inputs" id="loopMeasureInputs">
+          <span>M</span>
+          <input type="number" id="loopStartMeasure" min="1" value="1" title="Compás inicial">
+          <span>–</span>
+          <input type="number" id="loopEndMeasure" min="1" value="4" title="Compás final">
+        </div>
+
+        <label class="toggle-switch" style="margin-left: 6px;">
           <input type="checkbox" id="metronomeToggle">
           <div class="slider-track"><div class="slider-thumb"></div></div>
           Metrónomo 🔔
         </label>
-      </div>
 
+        <label class="toggle-switch" style="margin-left: 6px;">
+          <input type="checkbox" id="countInToggle">
+          <div class="slider-track"><div class="slider-thumb"></div></div>
+          1-2-3-4
+        </label>
+      </div>
     </div>
 
     <!-- Main Game Arena (Canvas Score + Virtual Drumkit) -->
     <main class="game-arena">
-      
-      <!-- Left Side: Horizontal Canvas Score -->
+
+      <!-- Left Side: Horizontal PAS Canvas Score -->
       <section class="canvas-card">
         <div class="canvas-header">
           <div class="song-info">
-            <h2 id="songTitle">Funk Rock Practice Pattern</h2>
-            <p id="songArtist">Patrón de Demostración para Batería • 120 BPM (Alesis Nitro Mesh)</p>
-            <!-- Drum Track Dropdown Selector (Initially hidden) -->
-            <div id="trackSelectorContainer" style="display: none; align-items: center; gap: 8px; margin-top: 8px;">
-              <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">Partitura:</span>
-              <select id="drumTrackSelector" style="background: #111827; border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 6px; padding: 4px 10px; font-size: 0.75rem; cursor: pointer; outline: none; transition: border-color 0.2s; font-family: 'Outfit', sans-serif;">
-                <!-- Dynamically populated -->
-              </select>
+            <h2 id="songTitle">Cargando pista...</h2>
+            <p id="songArtist">Alesis Nitro Mesh • Notación PAS</p>
+
+            <!-- Sync Telemetry, Drum Track Selector & Version Switcher -->
+            <div class="sync-telemetry-bar">
+              <span class="telemetry-pill" id="syncTelemetryBadge" style="display:none;"></span>
+
+              <div id="trackSelectorContainer" style="display: none; align-items: center; gap: 6px;">
+                <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">Pista:</span>
+                <select id="drumTrackSelector" style="background: #111827; border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 6px; padding: 3px 8px; font-size: 0.72rem; cursor: pointer; outline: none; font-family: 'Outfit', sans-serif;"></select>
+              </div>
+
+              <button type="button" class="action-chip-btn" id="switchScoreBtn" style="display:none;">
+                🔄 Cambiar Partitura / Versión
+              </button>
+
+              <button type="button" class="action-chip-btn" id="reprocessTrackBtn" style="display:none;" title="Ignora la caché y vuelve a buscar partituras gratuitas y sincronizar desde cero el audio actual">
+                ⚡ Reprocesar (sin caché)
+              </button>
+
+              <button type="button" class="action-chip-btn" id="loadBackingBtn" style="display:none;" title="Carga la pista de YouTube sin batería (backing track) vinculada en Songsterr">
+                🎸 Pista sin Batería (Backing)
+              </button>
             </div>
           </div>
 
@@ -151,6 +179,31 @@
           </div>
         </div>
 
+        <!-- Assisted Human Action Banner (visible when Songsterr gates automated API calls or song not found) -->
+        <div class="assisted-score-banner" id="assistedScoreBanner">
+          <div style="flex: 1; min-width: 240px;">
+            <div id="assistedBannerTitle" style="font-size: 0.8rem; font-weight: 700; color: #fcd34d; margin-bottom: 2px;">
+              ⚠ Songsterr pidió verificación humana (429) — Estás viendo transcripción DSP directa
+            </div>
+            <div style="font-size: 0.73rem; color: #cbd5e1; line-height: 1.35;">
+              <strong>1.</strong> Abre la canción en tu navegador para pasar la verificación y descargar la partitura (<code>.gp</code> / <code>.gp5</code> / <code>.mid</code>).
+              <strong>2.</strong> Suéltala aquí — se sincronizará con DTW Viterbi y quedará guardada en <code>scores/</code>.
+            </div>
+          </div>
+          <div class="assisted-score-actions">
+            <a id="openSongsterrSearchLink" href="https://www.songsterr.com/" target="_blank" rel="noopener noreferrer" class="action-chip-btn" style="text-decoration:none; background:rgba(37,99,235,0.22); border-color:rgba(59,130,246,0.5); color:#93c5fd;">
+              🌐 Abrir en Songsterr
+            </a>
+            <a id="openBitmidiSearchLink" href="https://bitmidi.com/" target="_blank" rel="noopener noreferrer" class="action-chip-btn" style="text-decoration:none;">
+              🎼 Buscar MIDI
+            </a>
+            <label class="inline-score-drop" id="inlineScoreDropLabel" title="Haz clic o arrastra un archivo .gp, .gp5 o .mid aquí">
+              <span id="inlineScoreDropText">📎 Soltar / Subir .gp · .gp5 · .mid</span>
+              <input type="file" id="inlineScoreFileInput" accept=".gp,.gp3,.gp4,.gp5,.mid,.midi,.json" style="display:none;">
+            </label>
+          </div>
+        </div>
+
         <!-- HTML5 Canvas Viewport -->
         <div class="canvas-wrapper">
           <canvas id="scoreCanvas"></canvas>
@@ -160,21 +213,18 @@
 
       <!-- Right Side: Top-Down Virtual Drumkit View & Virtual Testing Pads -->
       <section class="kit-card">
-        <div class="kit-card-header">
-          <h3>Kit Virtual (Feedback En Vivo)</h3>
+        <div class="kit-card-header" style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+          <h3 style="font-size:0.95rem;">Kit Virtual (Feedback En Vivo)</h3>
           <span class="badge" style="background: rgba(59, 130, 246, 0.2); color: #60a5fa; font-size: 0.65rem; padding: 2px 8px; border-radius: 4px;">ALESIS NITRO MESH</span>
         </div>
 
-        <!-- SVG Top-Down Vector Diagram Container -->
-        <div id="drumKitSVGContainer" style="width: 100%; height: 260px; display: flex; align-items: center; justify-content: center;">
-          <!-- SVG kit dynamically rendered by js/drumkit.js -->
-        </div>
+        <div id="drumKitSVGContainer" style="width: 100%; height: 260px; display: flex; align-items: center; justify-content: center;"></div>
 
         <!-- Alesis Pad Color Tokens Legend -->
         <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; width: 100%; font-size: 0.72rem; margin-top: 6px;">
           <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#10B981;"></span>Bombo (Kick - K)</div>
           <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#EF4444;"></span>Caja (Snare - S)</div>
-          <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3B82F6;"></span>Hi-Hat (HH)</div>
+          <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3B82F6;"></span>Hi-Hat (HH / O)</div>
           <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#F59E0B;"></span>Tom 1 (High - T1)</div>
           <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#EAB308;"></span>Tom 2 (Mid - T2)</div>
           <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#A855F7;"></span>Tom 3 (Floor - T3)</div>
@@ -182,31 +232,31 @@
           <div style="display:flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#EC4899;"></span>Ride (RD)</div>
         </div>
 
-        <!-- Virtual Testing Pads (Keyboard trigger buttons) -->
+        <!-- Virtual Testing Pads -->
         <div style="width: 100%; margin-top: 10px;">
-          <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 6px;">Pads de Prueba (Teclado: A,S,D,F,G,H,J,K):</div>
+          <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 6px;">Pads de Prueba (Teclado: A,S,D,W,F,G,H,J,K):</div>
           <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;">
-            <button class="v-pad-btn" data-pad="KICK" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Kick (A)</button>
-            <button class="v-pad-btn" data-pad="SNARE" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Snare (S)</button>
-            <button class="v-pad-btn" data-pad="HH_CLOSED" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Hi-Hat (D)</button>
-            <button class="v-pad-btn" data-pad="TOM1" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Tom1 (F)</button>
-            <button class="v-pad-btn" data-pad="TOM2" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Tom2 (G)</button>
-            <button class="v-pad-btn" data-pad="TOM3" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Tom3 (H)</button>
-            <button class="v-pad-btn" data-pad="CRASH" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Crash (J)</button>
-            <button class="v-pad-btn" data-pad="RIDE" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Ride (K)</button>
+            <button type="button" class="v-pad-btn" data-pad="KICK" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Kick (A)</button>
+            <button type="button" class="v-pad-btn" data-pad="SNARE" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Snare (S)</button>
+            <button type="button" class="v-pad-btn" data-pad="HH_CLOSED" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Hi-Hat (D)</button>
+            <button type="button" class="v-pad-btn" data-pad="TOM1" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Tom1 (F)</button>
+            <button type="button" class="v-pad-btn" data-pad="TOM2" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Tom2 (G)</button>
+            <button type="button" class="v-pad-btn" data-pad="TOM3" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Tom3 (H)</button>
+            <button type="button" class="v-pad-btn" data-pad="CRASH" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Crash (J)</button>
+            <button type="button" class="v-pad-btn" data-pad="RIDE" style="padding: 4px; font-size: 0.7rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: #fff; border-radius: 4px; cursor: pointer;">Ride (K)</button>
           </div>
         </div>
       </section>
 
     </main>
 
-    <!-- Traditional Engraved Sheet Music Viewer (Notación Tradicional PAS - Formato Libro / PNG) -->
+    <!-- Traditional Engraved Sheet Music Viewer -->
     <section style="margin-top: 1rem;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 0.5rem;">
         <h3 style="font-size: 1rem; color: #fff; display: flex; align-items: center; gap: 8px;">
-          🎼 Partitura Tradicional de Batería (Notación Estándar PAS - Formato Libro / PNG Original)
+          🎼 Partitura Tradicional de Batería (Notación Estándar PAS con Cursor en Vivo)
         </h3>
-        <button class="btn" id="toggleSheetBtn" style="background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.4);">
+        <button type="button" class="btn" id="toggleSheetBtn" style="background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); border: 1px solid rgba(6, 182, 212, 0.4);">
           Mostrar / Ocultar Partitura Tradicional
         </button>
       </div>
@@ -215,66 +265,148 @@
 
   </div>
 
-  <!-- Song Processing & Upload Modal -->
-  <div class="modal-overlay" id="fileModal">
-    <div class="modal-card" style="background: #0e1320; border: 1px solid var(--border-highlight); border-radius: 20px; padding: 2rem; max-width: 520px; width: 92%; box-shadow: 0 20px 50px rgba(0,0,0,0.8); backdrop-filter: blur(20px);">
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-        <h3 style="margin: 0; color: #fff; font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
-          ⚡ Procesador IA y Sincronizador Backend
+  <!-- Unified Song Upload & YouTube Link Modal -->
+  <div class="modal-overlay" id="fileModal" role="dialog" aria-modal="true" aria-labelledby="loadModalTitle">
+    <div class="modal-card" style="background: #0e1320; border: 1px solid var(--border-highlight); border-radius: 20px; padding: 1.8rem; max-width: 540px; width: 92%; box-shadow: 0 20px 50px rgba(0,0,0,0.8); backdrop-filter: blur(20px);">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+        <h3 id="loadModalTitle" style="margin: 0; color: #fff; font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px;">
+          ⚡ Cargar Canción y Sincronizar Partitura
         </h3>
-        <span class="tag">DTW Sync Engine</span>
-      </div>
-      
-      <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 18px; line-height: 1.4;">
-        Sube tu canción (<strong>MP3/WAV</strong>) y el sistema descargará la partitura original en segundo plano mediante Playwright y la alineará al milisegundo.
-      </p>
-
-      <div class="dropzone" id="fileDropzone" style="border: 2px dashed rgba(6, 182, 212, 0.4); border-radius: 14px; padding: 2.2rem 1.5rem; text-align: center; cursor: pointer; background: rgba(6,182,212,0.03); transition: all 0.2s ease;">
-        <div style="font-size: 2.8rem; margin-bottom: 10px; filter: drop-shadow(0 0 10px rgba(6,182,212,0.5));">🎧</div>
-        <p style="font-size: 0.95rem; color: #fff; font-weight: 600; margin-bottom: 4px;">Arrastra tu canción aquí o <span style="color:var(--accent-cyan); text-decoration:underline;">Selecciona un Archivo</span></p>
-        <p style="font-size: 0.75rem; color: var(--text-muted);">Soporta MP3 y WAV</p>
-        <input type="file" id="fileInput" accept=".mp3,.wav,audio/*" style="display:none;">
+        <span class="tag">DTW Viterbi Engine</span>
       </div>
 
-      <!-- Animated Processing Status Loader -->
-      <div class="processing-status" id="processingStatus" style="display:none; text-align: center; padding: 1.5rem 1rem; background: rgba(8,11,18,0.7); border-radius: 14px; border: 1px solid rgba(6,182,212,0.2);">
-        <div class="spinner-container" style="position: relative; width: 50px; height: 50px; margin: 0 auto 16px;">
-          <div class="spinner" style="width: 50px; height: 50px; border: 4px solid rgba(255,255,255,0.08); border-top-color: var(--accent-cyan); border-right-color: var(--accent-blue); border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+      <!-- Source Tabs -->
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab-btn active" id="tabUploadBtn" role="tab" aria-selected="true">🎧 Subir MP3 / WAV</button>
+        <button type="button" class="modal-tab-btn" id="tabYoutubeBtn" role="tab" aria-selected="false">▶ Link de YouTube</button>
+      </div>
+
+      <form id="loadSongForm" novalidate>
+      <!-- TAB 1: Local Audio Upload -->
+      <div id="uploadTabPanel">
+        <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 12px; line-height: 1.4;">
+          Sube tu <strong>MP3, WAV, M4A o MIDI</strong>. Buscamos automáticamente partituras gratuitas (<strong>GuitarProTabs · GProTab · TheGuitarLesson · BitMidi</strong>), las validamos contra el audio real con <strong>DTW Viterbi</strong> y eliminamos la deriva.
+        </p>
+
+        <div class="dropzone" id="fileDropzone" role="button" tabindex="0" aria-describedby="selectedAudioFileLabel" style="border: 2px dashed rgba(6, 182, 212, 0.4); border-radius: 14px; padding: 1.4rem 1.2rem; text-align: center; cursor: pointer; background: rgba(6,182,212,0.03); transition: all 0.2s ease;">
+          <div style="font-size: 2rem; margin-bottom: 6px; filter: drop-shadow(0 0 10px rgba(6,182,212,0.5));">🎧</div>
+          <p style="font-size: 0.9rem; color: #fff; font-weight: 600; margin-bottom: 4px;">Arrastra tu archivo aquí o <span style="color:var(--accent-cyan); text-decoration:underline;">Selecciona un Archivo</span></p>
+          <p style="font-size: 0.74rem; color: var(--text-muted);">Soporta MP3, WAV, M4A, OGG, FLAC y MIDI (luego haz clic en Procesar)</p>
+          <div id="selectedAudioFileLabel" class="selected-audio-pill" role="status" aria-live="polite"></div>
+          <input type="file" id="fileInput" name="audio_file" accept=".mp3,.wav,.m4a,.ogg,.flac,.mid,.midi,audio/*" class="visually-hidden">
         </div>
-        <h4 style="color: #fff; font-size: 1rem; font-weight: 700; margin-bottom: 8px;">Procesando Pista de Batería...</h4>
-        <p id="processingStatusText" style="font-size: 0.85rem; color: var(--accent-cyan); font-weight: 600;">Consultando Songsterr Open Archive (s11194)...</p>
-        
-        <!-- Progress Bar Strip -->
-        <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; margin-top: 16px; overflow: hidden;">
-          <div id="processingProgressBar" style="width: 35%; height: 100%; background: linear-gradient(90deg, #2563eb, #06b6d4, #10b981); border-radius: 3px; animation: progressPulse 1.5s infinite alternate ease-in-out;"></div>
+
+        <div style="margin-top: 12px;">
+          <label class="input-label" for="uploadScoreFileInput">Adjuntar partitura (.gp / .gp3 / .gp4 / .gp5 / .mid / .json) — opcional:</label>
+          <input type="file" id="uploadScoreFileInput" name="score_file" accept=".gp,.gp3,.gp4,.gp5,.mid,.midi,.json" class="text-input" style="padding: 7px 10px; font-size: 0.78rem;">
+        </div>
+
+        <div style="margin-top: 10px;">
+          <label class="input-label" for="uploadScoreQueryInput">O buscar partitura específica / URL de Songsterr (opcional):</label>
+          <input type="text" id="uploadScoreQueryInput" name="score_query" autocorrect="off" spellcheck="false" class="text-input" placeholder="Ej: Korn Blind  ó  https://www.songsterr.com/a/wsa/...-s11194">
         </div>
       </div>
 
-      <!-- Checkbox to force re-processing and bypass cache -->
-      <div style="margin-top: 15px; margin-bottom: 5px; display: flex; align-items: center; gap: 8px;">
-        <input type="checkbox" id="forceReprocessCheckbox" style="cursor: pointer; accent-color: var(--accent-cyan); width: 16px; height: 16px;">
-        <label for="forceReprocessCheckbox" style="color: var(--text-muted); font-size: 0.8rem; cursor: pointer; user-select: none;">
-          Forzar reprocesamiento (ignorar caché de audio y partituras)
+      <!-- TAB 2: YouTube Link -->
+      <div id="youtubeTabPanel" style="display: none;">
+        <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 12px; line-height: 1.4;">
+          Pega cualquier enlace de <strong>YouTube</strong> o <strong>YouTube Music</strong>. Extraemos el audio, comparamos las mejores partituras gratuitas de batería (<strong>GuitarProTabs · GProTab · TheGuitarLesson · BitMidi</strong>) contra la onda real y sincronizamos sin deriva (100% gratis).
+        </p>
+
+        <div style="margin-bottom: 10px;">
+          <label class="input-label" for="youtubeUrlInput">URL de YouTube / YouTube Music:</label>
+          <input type="url" id="youtubeUrlInput" name="youtube_url" autocorrect="off" autocapitalize="none" spellcheck="false" class="text-input" placeholder="https://www.youtube.com/watch?v=...  ó  https://youtu.be/...">
+        </div>
+
+        <div style="margin-bottom: 10px;">
+          <label class="input-label" for="youtubeScoreFileInput">Adjuntar partitura (.gp / .gp3 / .gp4 / .gp5 / .mid / .json) — opcional:</label>
+          <input type="file" id="youtubeScoreFileInput" name="yt_score_file" accept=".gp,.gp3,.gp4,.gp5,.mid,.midi,.json" class="text-input" style="padding: 7px 10px; font-size: 0.78rem;">
+        </div>
+
+        <div style="margin-bottom: 10px;">
+          <label class="input-label" for="youtubeScoreQueryInput">Sobrescribir búsqueda de partitura o URL de Songsterr (opcional):</label>
+          <input type="text" id="youtubeScoreQueryInput" name="yt_score_query" autocorrect="off" spellcheck="false" class="text-input" placeholder="Déjalo vacío para detectar automáticamente desde el título de YouTube">
+        </div>
+      </div>
+
+      <!-- Checkbox to force re-processing (visible above submit button for BOTH MP3 and YouTube!) -->
+      <div id="forceReprocessRow" class="force-reprocess-box">
+        <input type="checkbox" id="forceReprocessCheckbox" name="force_reprocess" style="cursor: pointer; accent-color: var(--accent-cyan); width: 16px; height: 16px; flex-shrink: 0;">
+        <label for="forceReprocessCheckbox" style="color: #e2e8f0; font-size: 0.8rem; font-weight: 500; cursor: pointer; user-select: none; line-height: 1.3;">
+          Forzar reprocesamiento <span style="color: var(--text-muted); font-weight: 400;">(ignorar caché previa y buscar partituras de nuevo)</span>
         </label>
       </div>
 
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
-        <button class="btn" id="closeModalBtn">Cancelar</button>
+      <button type="submit" class="btn btn-primary" id="submitLoadModalBtn" style="width: 100%; justify-content: center; padding: 10px 16px; margin-top: 12px;">
+        ⚡ Procesar y Sincronizar Audio
+      </button>
+      </form>
+
+      <!-- Animated Processing Status Loader -->
+      <div class="processing-status" id="processingStatus" style="display:none; text-align: center; padding: 1.5rem 1rem; background: rgba(8,11,18,0.7); border-radius: 14px; border: 1px solid rgba(6,182,212,0.2);">
+        <div class="spinner-container" style="position: relative; width: 48px; height: 48px; margin: 0 auto 14px;">
+          <div class="spinner" style="width: 48px; height: 48px; border: 4px solid rgba(255,255,255,0.08); border-top-color: var(--accent-cyan); border-right-color: var(--accent-blue); border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+        </div>
+        <h4 style="color: #fff; font-size: 1rem; font-weight: 700; margin-bottom: 6px;">Procesando y Sincronizando...</h4>
+        <p id="processingStatusText" role="status" aria-live="polite" style="font-size: 0.84rem; color: var(--accent-cyan); font-weight: 600;">Iniciando pipeline...</p>
+        <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; margin-top: 14px; overflow: hidden;">
+          <div id="processingProgressBar" style="width: 25%; height: 100%; background: linear-gradient(90deg, #2563eb, #06b6d4, #10b981); border-radius: 3px; transition: width 0.35s ease;"></div>
+        </div>
+      </div>
+
+      <div class="modal-error-box" id="modalErrorBox" role="alert"></div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button type="button" class="btn" id="closeModalBtn">Cerrar</button>
       </div>
     </div>
   </div>
 
+  <!-- Score Version Switcher / Manual Songsterr Search Modal -->
+  <div class="modal-overlay" id="scoreSwitchModal" role="dialog" aria-modal="true" aria-labelledby="scoreSwitchTitle">
+    <div class="modal-card" style="background: #0e1320; border: 1px solid var(--border-highlight); border-radius: 20px; padding: 1.6rem; max-width: 540px; width: 92%; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 id="scoreSwitchTitle" style="margin:0; color:#fff; font-size:1.1rem;">🔄 Cambiar Partitura / Buscar en Songsterr</h3>
+        <button type="button" class="btn" id="closeScoreSwitchBtn" style="padding:4px 10px;">✕</button>
+      </div>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">
+        Sincroniza tu audio actual con un archivo <strong>.gp (GP7/8) / .gp3-.gp5 / .mid / .json</strong> (se guarda automáticamente en <code>scores/</code>), elige una partitura de tu biblioteca local o busca en Songsterr.
+      </p>
+
+      <!-- Direct Score File Pairing (Works even when Songsterr gates automated API calls!) -->
+      <div style="background: rgba(6,182,212,0.07); border: 1px solid rgba(6,182,212,0.3); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;">
+        <label class="input-label" for="attachScoreFileInput" style="color: var(--accent-cyan);">🎼 Sincronizar archivo local (.gp / .gp3-.gp5 / .mid / .json):</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="file" id="attachScoreFileInput" accept=".gp,.gp3,.gp4,.gp5,.mid,.midi,.json" class="text-input" style="padding: 6px 8px; font-size: 0.76rem;">
+          <button type="button" class="btn btn-primary" id="attachScoreSubmitBtn" style="white-space:nowrap; padding: 7px 12px; font-size: 0.78rem;">Sincronizar</button>
+        </div>
+      </div>
+
+      <!-- Saved Local Scores Library -->
+      <div id="localScoresSection" style="display:none; margin-bottom: 12px;">
+        <div class="input-label">📚 Biblioteca local guardada (<code>scores/</code>):</div>
+        <div id="localScoresList" style="max-height: 125px; overflow-y: auto;"></div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <input type="text" id="scoreSearchInput" class="text-input" autocorrect="off" spellcheck="false" placeholder="Buscar partituras gratis (GuitarProTabs · GProTab · TheGuitarLesson · BitMidi)...">
+        <button type="button" class="btn btn-primary" id="scoreSearchSubmitBtn">Buscar</button>
+      </div>
+      <div id="scoreCandidatesList" style="max-height: 290px; overflow-y: auto;"></div>
+      <div class="modal-error-box" id="scoreSwitchErrorBox"></div>
+    </div>
+  </div>
 
   <style>
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 
   <!-- Core Scripts -->
-  <script src="js/audio.js"></script>
-  <script src="js/midi.js"></script>
-  <script src="js/score.js"></script>
-  <script src="js/drumkit.js"></script>
-  <script src="js/traditional_score.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/audio.js?v=5"></script>
+  <script src="js/midi.js?v=5"></script>
+  <script src="js/score.js?v=5"></script>
+  <script src="js/drumkit.js?v=5"></script>
+  <script src="js/traditional_score.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>

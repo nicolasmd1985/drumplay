@@ -1,42 +1,43 @@
-# Dockerfile para DrumPlay 🥁 (Optimizado para CPU)
-FROM python:3.10-slim
+# Dockerfile para DrumPlay 🥁 (Imagen Ligera Optimizada para CPU / 958MB GCP VM)
+# Usa Python 3.11 + HPSS Multi-Banda + DTW Viterbi + yt-dlp + Mutagen + PyGuitarPro + Chromaprint
+FROM python:3.11-slim
 
-# Instalar dependencias del sistema necesarias para audio, compilación y portaudio
+# Dependencias del sistema: ffmpeg (audio/yt-dlp), libsndfile1 (librosa), libchromaprint-tools (fpcalc)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     libsndfile1 \
-    git \
-    build-essential \
+    libchromaprint-tools \
     curl \
-    portaudio19-dev \
-    python3-dev \
+    ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-# Copiar requerimientos e instalar dependencias de Python
-# Nota: Instalar PyTorch CPU primero ahorra >5.5 GB de descargas inútiles de CUDA GPU en servidores sin GPU
+# Instalar dependencias Python de producción (sin PyTorch/Demucs innecesarios en servidor CPU)
 COPY backend/requirements.txt /app/backend/requirements.txt
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
-    pip install --no-cache-dir -r /app/backend/requirements.txt && \
-    pip install --no-cache-dir gunicorn
+    pip install --no-cache-dir -r /app/backend/requirements.txt
 
-# Copiar todo el proyecto al contenedor
+# Copiar código del proyecto
 COPY . /app
 
-# Crear directorios de trabajo para uploads y output
-RUN mkdir -p /app/uploads /app/output /app/demo
+# Crear directorios de trabajo
+RUN mkdir -p /app/uploads /app/output /app/demo /app/scores
 
-# Variables de entorno para Python
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app/backend
+ENV MAX_UPLOAD_CACHE_MB=250
+ENV MAX_YOUTUBE_DURATION_SEC=720
+ENV MAX_TOURNAMENT_CANDIDATES=6
+ENV OMP_NUM_THREADS=1
+ENV OPENBLAS_NUM_THREADS=1
+ENV MKL_NUM_THREADS=1
+ENV NUMEXPR_NUM_THREADS=1
+ENV MALLOC_ARENA_MAX=2
 
-# Exponer el puerto del servidor Flask / Gunicorn
 EXPOSE 5000
 
-# Directorio de trabajo en el backend para ejecutar server.py
 WORKDIR /app/backend
 
-# Comando para arrancar el servidor en producción con Gunicorn
+# Gunicorn con 1 worker y 4 threads para baja huella de RAM en VM GCP
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "4", "--timeout", "300", "server:app"]

@@ -6,6 +6,8 @@ services:
       dockerfile: Dockerfile
     container_name: drumplay-app
     restart: always
+    mem_limit: 550m
+    memswap_limit: 1024m
     ports:
       - "5000:5000"
     volumes:
@@ -13,10 +15,22 @@ services:
       - ./uploads:/app/uploads
       - ./output:/app/output
       - ./demo:/app/demo
+      - ./scores:/app/scores
       - ./js:/app/js
+      - ./css:/app/css
       - ./index.html:/app/index.html
     environment:
       - PORT=5000
+      - MAX_UPLOAD_CACHE_MB=250
+      - MAX_YOUTUBE_DURATION_SEC=720
+      - MAX_TOURNAMENT_CANDIDATES=6
+      - OMP_NUM_THREADS=1
+      - OPENBLAS_NUM_THREADS=1
+      - MKL_NUM_THREADS=1
+      - NUMEXPR_NUM_THREADS=1
+      - MALLOC_ARENA_MAX=2
+      - ACOUSTID_API_KEY=${ACOUSTID_API_KEY:-}
+      - YOUTUBE_COOKIES_FILE=${YOUTUBE_COOKIES_FILE:-}
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
       interval: 30s

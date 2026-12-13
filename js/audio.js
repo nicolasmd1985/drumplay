@@ -1,33 +1,55 @@
 /**
- * DrumPlay - Web Audio Engine (Low-Latency AudioContext Manager)
- * Handles audio buffer loading, zero-latency playback, pitch-preserved time stretching,
- * synthesized click-track metronome, synthetic drum sampler feedback,
- * AND client-side Web Audio API Drum Onset Analyzer.
+ * DrumPlay - Pitch-Preserved Audio Engine & Dynamic Measure-Aware Metronome
+ * =========================================================================
+ * - Uses HTMLAudioElement with native `preservesPitch = true` so 50%/75%/90%/125%
+ *   practice speeds NEVER shift musical pitch and NEVER jump in time (`setSpeed` bug fixed!).
+ * - Smooth 60FPS sub-frame clock interpolation locked directly to the audio stream
+ *   (zero long-term clock drift) + automatic AudioContext outputLatency awareness.
+ * - Dynamic measure-aware metronome following warped Songsterr tempo & time-signature changes,
+ *   plus optional 4-beat count-in before playback starts.
+ * - Low-latency Web Audio synthetic drum kit feedback for Alesis Nitro Mesh pads.
  */
 class AudioEngine {
   constructor() {
     this.ctx = null;
-    this.audioBuffer = null;
-    this.sourceNode = null;
-    this.gainNode = null;
-    
+    this.gainNode = null;          // Synthetic drums & metronome gain
+    this.backingGainNode = null;   // Backing track volume gain
+
+    // Primary pitch-preserved media element playback
+    this.audioEl = null;
+    this.mediaSourceNode = null;
+    this.currentObjectUrl = null;
+    this.hasLoadedAudio = false;
+
     // Playback state
     this.isPlaying = false;
-    this.startTime = 0;       // AudioContext time when play started
-    this.pauseOffset = 0;     // Song position offset in seconds
     this.playbackRate = 1.0;
     this.duration = 0;
-    
-    // Metronome state
+    this.pauseOffset = 0;
+    this.lastMediaTime = 0;
+    this.lastMediaPerfMs = 0;
+
+    // Fallback synthetic clock when playing a score without backing audio (e.g. pure MIDI)
+    this.synthStartTime = 0;
+
+    // Hardware audio latency compensation (persisted in localStorage by app.js)
+    this.hardwareLatencySec = 0.0;
+
+    // Dynamic Measure-Aware Metronome state
     this.metronomeEnabled = false;
+    this.countInEnabled = false;
+    this.isCountingIn = false;
+    this.countInTimeouts = [];
     this.bpm = 120;
-    this.metronomeVolume = 0.7;
-    this.nextClickTime = 0;
+    this.measures = [];
+    this.syncOffsetSec = 0.0;
+    this.metronomeVolume = 0.65;
     this.clickTimerId = null;
-    this.currentBeat = 0;
+    this.lastScheduledBeatKey = null;
 
     // Callbacks
     this.onEndedCallback = null;
+    this.onCountInTick = null;
   }
 
   init() {
@@ -35,226 +57,229 @@ class AudioEngine {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AudioCtx({ latencyHint: 'interactive' });
       this.gainNode = this.ctx.createGain();
+      this.gainNode.gain.value = 0.9;
       this.gainNode.connect(this.ctx.destination);
+
+      this.backingGainNode = this.ctx.createGain();
+      this.backingGainNode.gain.value = 0.85;
+      this.backingGainNode.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
+    }
+    this._ensureAudioElement();
+  }
+
+  _ensureAudioElement() {
+    if (this.audioEl) return;
+    const el = document.createElement('audio');
+    el.preload = 'auto';
+    el.crossOrigin = 'anonymous';
+    el.preservesPitch = true;
+    el.mozPreservesPitch = true;
+    el.webkitPreservesPitch = true;
+
+    el.addEventListener('ended', () => {
+      if (this.isPlaying) {
+        this.isPlaying = false;
+        this.pauseOffset = 0;
+        this.stopMetronome();
+        if (this.onEndedCallback) this.onEndedCallback();
+      }
+    });
+
+    el.addEventListener('loadedmetadata', () => {
+      if (isFinite(el.duration) && el.duration > 0) {
+        this.duration = el.duration;
+      }
+    });
+
+    el.addEventListener('timeupdate', () => {
+      this.lastMediaTime = el.currentTime;
+      this.lastMediaPerfMs = performance.now();
+    });
+
+    this.audioEl = el;
+
+    // Connect to Web Audio graph once for backing track volume control
+    try {
+      if (this.ctx && !this.mediaSourceNode) {
+        this.mediaSourceNode = this.ctx.createMediaElementSource(el);
+        this.mediaSourceNode.connect(this.backingGainNode);
+      }
+    } catch (e) {
+      console.warn("MediaElementSource routing skipped (using direct output):", e);
     }
   }
 
-  decodeAudio(arrayBuffer) {
-    return new Promise((resolve, reject) => {
-      this.init();
-      try {
-        const copy = arrayBuffer.slice(0);
-        const res = this.ctx.decodeAudioData(
-          copy,
-          (buf) => resolve(buf),
-          (err) => reject(err)
-        );
-        if (res && typeof res.then === 'function') {
-          res.then(resolve).catch(reject);
-        }
-      } catch (e) {
-        reject(e);
-      }
-    });
+  setBackingVolume(vol) {
+    const v = Math.max(0, Math.min(1, Number(vol)));
+    if (this.backingGainNode && this.ctx) {
+      this.backingGainNode.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02);
+    } else if (this.audioEl) {
+      this.audioEl.volume = v;
+    }
+  }
+
+  setHardwareLatencyMs(ms) {
+    this.hardwareLatencySec = (Number(ms) || 0) / 1000.0;
+  }
+
+  getEstimatedOutputLatencySec() {
+    if (!this.ctx) return 0;
+    const outLat = typeof this.ctx.outputLatency === 'number' && isFinite(this.ctx.outputLatency) ? this.ctx.outputLatency : 0;
+    const baseLat = typeof this.ctx.baseLatency === 'number' && isFinite(this.ctx.baseLatency) ? this.ctx.baseLatency : 0;
+    // Cap sanity to avoid buggy browser reports
+    return Math.min(0.25, Math.max(0, outLat || baseLat));
+  }
+
+  setMeasures(measures, fallbackBpm = 120) {
+    this.measures = Array.isArray(measures) ? measures : [];
+    this.bpm = fallbackBpm || 120;
+    this.lastScheduledBeatKey = null;
+  }
+
+  setSyncOffsetSec(sec) {
+    this.syncOffsetSec = Number(sec) || 0;
   }
 
   async loadAudioFromUrl(url) {
     this.init();
-    try {
-      const resp = await fetch(url);
-      const arrayBuffer = await resp.arrayBuffer();
-      this.audioBuffer = await this.decodeAudio(arrayBuffer);
-      this.duration = this.audioBuffer.duration;
-      return true;
-    } catch (e) {
-      console.warn("Could not load audio file, using synthetic audio playback:", e);
-      return false;
+    this.stop();
+    if (this.currentObjectUrl) {
+      URL.revokeObjectURL(this.currentObjectUrl);
+      this.currentObjectUrl = null;
     }
+
+    return new Promise((resolve) => {
+      const el = this.audioEl;
+      const onCanPlay = () => {
+        cleanup();
+        this.hasLoadedAudio = true;
+        if (isFinite(el.duration) && el.duration > 0) this.duration = el.duration;
+        el.playbackRate = this.playbackRate;
+        el.preservesPitch = true;
+        el.mozPreservesPitch = true;
+        el.webkitPreservesPitch = true;
+        resolve(true);
+      };
+      const onError = (e) => {
+        cleanup();
+        console.warn("Could not load audio URL:", url, e);
+        this.hasLoadedAudio = false;
+        resolve(false);
+      };
+      const cleanup = () => {
+        el.removeEventListener('canplay', onCanPlay);
+        el.removeEventListener('loadedmetadata', onCanPlay);
+        el.removeEventListener('error', onError);
+      };
+
+      el.addEventListener('canplay', onCanPlay, { once: true });
+      el.addEventListener('loadedmetadata', onCanPlay, { once: true });
+      el.addEventListener('error', onError, { once: true });
+      el.src = url;
+      el.load();
+    });
   }
 
   async loadAudioFromFile(file) {
     this.init();
-    try {
-      const arrayBuffer = await file.arrayBuffer();
-      this.audioBuffer = await this.decodeAudio(arrayBuffer);
-      this.duration = this.audioBuffer.duration;
-      return true;
-    } catch (e) {
-      console.error("Error decoding uploaded audio file:", e);
-      return false;
+    this.stop();
+    if (this.currentObjectUrl) {
+      URL.revokeObjectURL(this.currentObjectUrl);
+    }
+    this.currentObjectUrl = URL.createObjectURL(file);
+    return this.loadAudioFromUrl(this.currentObjectUrl);
+  }
+
+  clearAudio() {
+    this.stop();
+    this.hasLoadedAudio = false;
+    if (this.audioEl) {
+      this.audioEl.removeAttribute('src');
+      this.audioEl.load();
     }
   }
 
-  /**
-   * Client-Side Web Audio API Drum Onset Analyzer.
-   * Transcribes any decoded AudioBuffer into an Alesis Nitro Mesh drum pattern.
-   */
-  async analyzeAudioAndGeneratePattern(file, songTitle = "Uploaded Song") {
+  async play(offset = null, skipCountIn = false) {
     this.init();
-    const arrayBuffer = await file.arrayBuffer();
-    this.audioBuffer = await this.decodeAudio(arrayBuffer);
-    this.duration = this.audioBuffer.duration;
+    this.cancelCountIn();
 
-    const channelData = this.audioBuffer.getChannelData(0);
-    const sampleRate = this.audioBuffer.sampleRate;
-    const durationSec = this.audioBuffer.duration;
-
-    // Frame Hop Size (approx 15ms)
-    const hopSize = Math.floor(sampleRate * 0.015);
-    const nFrames = Math.floor(channelData.length / hopSize);
-
-    const alesisMap = {
-      36: { name: "Kick", line: 5, color: "#10B981", code: "KICK" },
-      38: { name: "Snare Head", line: 3, color: "#EF4444", code: "SNARE" },
-      42: { name: "Hi-Hat Closed", line: 0, color: "#3B82F6", code: "HH_CLOSED" },
-      49: { name: "Crash Cymbal", line: -1, color: "#06B6D4", code: "CRASH" }
-    };
-
-    // Calculate energy envelopes
-    const lowEnergy = new Float32Array(nFrames);
-    const midEnergy = new Float32Array(nFrames);
-    const highEnergy = new Float32Array(nFrames);
-
-    // Simple 3-band energy extraction
-    for (let f = 0; f < nFrames; f++) {
-      let lowSum = 0, midSum = 0, highSum = 0;
-      const offset = f * hopSize;
-      
-      for (let i = 0; i < hopSize; i += 2) {
-        const sample = channelData[offset + i];
-        const absVal = Math.abs(sample);
-        
-        // Low band (sub/kick component)
-        lowSum += absVal;
-        
-        // Mid band approximation (diff between consecutive samples)
-        if (i > 0) {
-          const diff = Math.abs(sample - channelData[offset + i - 1]);
-          midSum += diff;
-          
-          // High band (sharp transients)
-          if (i > 1) {
-            const doubleDiff = Math.abs(diff - Math.abs(channelData[offset + i - 1] - channelData[offset + i - 2]));
-            highSum += doubleDiff;
-          }
-        }
-      }
-      
-      lowEnergy[f] = lowSum / (hopSize / 2);
-      midEnergy[f] = midSum / (hopSize / 2);
-      highEnergy[f] = highSum / (hopSize / 2);
+    if (this.ctx && this.ctx.state === 'suspended') {
+      try {
+        await this.ctx.resume();
+      } catch (e) {}
     }
 
-    // Determine thresholds
-    const lowSorted = Array.from(lowEnergy).sort((a,b) => a - b);
-    const midSorted = Array.from(midEnergy).sort((a,b) => a - b);
-    const highSorted = Array.from(highEnergy).sort((a,b) => a - b);
-
-    const lowThresh = lowSorted[Math.floor(nFrames * 0.94)] || 0.05;
-    const midThresh = midSorted[Math.floor(nFrames * 0.93)] || 0.04;
-    const highThresh = highSorted[Math.floor(nFrames * 0.91)] || 0.03;
-
-    const notes = [];
-    let noteId = 1;
-    let lastKickTime = -1.0;
-    let lastSnareTime = -1.0;
-    let lastHHTime = -1.0;
-
-    for (let f = 1; f < nFrames - 1; f++) {
-      const tSec = (f * hopSize) / sampleRate;
-      const tMs = Math.round(tSec * 1000);
-
-      const l = lowEnergy[f];
-      const m = midEnergy[f];
-      const h = highEnergy[f];
-
-      // Detect Kick Drum
-      if (l > lowThresh && (tSec - lastKickTime) > 0.18) {
-        notes.push({
-          id: noteId++,
-          timestamp_ms: tMs,
-          timestamp_sec: parseFloat(tSec.toFixed(3)),
-          midi_note: 36,
-          pad_code: "KICK",
-          pad_name: "Kick",
-          velocity: Math.min(127, Math.floor((l / lowThresh) * 80)),
-          stave_line: alesisMap[36].line,
-          color: alesisMap[36].color
-        });
-        lastKickTime = tSec;
-      }
-
-      // Detect Snare Drum
-      if (m > midThresh && (tSec - lastSnareTime) > 0.22 && (tSec - lastKickTime) > 0.05) {
-        notes.push({
-          id: noteId++,
-          timestamp_ms: tMs,
-          timestamp_sec: parseFloat(tSec.toFixed(3)),
-          midi_note: 38,
-          pad_code: "SNARE",
-          pad_name: "Snare Head",
-          velocity: Math.min(127, Math.floor((m / midThresh) * 85)),
-          stave_line: alesisMap[38].line,
-          color: alesisMap[38].color
-        });
-        lastSnareTime = tSec;
-      }
-
-      // Detect Hi-Hat
-      if (h > highThresh && (tSec - lastHHTime) > 0.12) {
-        notes.push({
-          id: noteId++,
-          timestamp_ms: tMs,
-          timestamp_sec: parseFloat(tSec.toFixed(3)),
-          midi_note: 42,
-          pad_code: "HH_CLOSED",
-          pad_name: "Hi-Hat Closed",
-          velocity: Math.min(127, Math.floor((h / highThresh) * 75)),
-          stave_line: alesisMap[42].line,
-          color: alesisMap[42].color
-        });
-        lastHHTime = tSec;
-      }
-    }
-
-    notes.sort((a, b) => a.timestamp_ms - b.timestamp_ms);
-
-    return {
-      title: songTitle.replace(/\.[^/.]+$/, "").replace(/_/g, ' ').replace(/-/g, ' '),
-      artist: "Transcribed for Alesis Nitro Mesh",
-      bpm: 120,
-      duration_sec: parseFloat(durationSec.toFixed(2)),
-      total_notes: notes.length,
-      alesis_nitro_map: alesisMap,
-      notes: notes
-    };
-  }
-
-  play(offset = null) {
-    this.init();
-    if (this.isPlaying) this.stopSourceOnly();
-
-    const startPos = (offset !== null) ? offset : this.pauseOffset;
+    const startPos = (offset !== null) ? Math.max(0, offset) : this.pauseOffset;
     this.pauseOffset = startPos;
-    this.startTime = this.ctx.currentTime - (startPos / this.playbackRate);
 
-    if (this.audioBuffer) {
-      this.sourceNode = this.ctx.createBufferSource();
-      this.sourceNode.buffer = this.audioBuffer;
-      this.sourceNode.playbackRate.value = this.playbackRate;
-      this.sourceNode.connect(this.gainNode);
-      this.sourceNode.start(0, startPos);
+    if (this.countInEnabled && !skipCountIn) {
+      this._runCountInAndPlay(startPos);
+      return;
+    }
 
-      this.sourceNode.onended = () => {
-        if (this.isPlaying && this.getCurrentTime() >= this.duration - 0.1) {
-          this.isPlaying = false;
-          this.pauseOffset = 0;
-          if (this.onEndedCallback) this.onEndedCallback();
-        }
-      };
+    this._startPlaybackNow(startPos);
+  }
+
+  _runCountInAndPlay(targetPos) {
+    this.isCountingIn = true;
+    // Determine active BPM at targetPos from measures[]
+    let activeBpm = this.bpm || 120;
+    if (this.measures.length > 0) {
+      const m = this.measures.find(ms => targetPos >= ms.start_sec && targetPos < ms.end_sec) || this.measures[0];
+      if (m && m.bpm) activeBpm = m.bpm;
+    }
+    const beatMs = ((60.0 / activeBpm) / this.playbackRate) * 1000.0;
+
+    for (let i = 0; i < 4; i++) {
+      const tid = setTimeout(() => {
+        if (!this.isCountingIn) return;
+        this.playClick(this.ctx.currentTime + 0.01, i === 0);
+        if (this.onCountInTick) this.onCountInTick(4 - i);
+      }, Math.round(i * beatMs));
+      this.countInTimeouts.push(tid);
+    }
+
+    const startTid = setTimeout(() => {
+      if (!this.isCountingIn) return;
+      this.isCountingIn = false;
+      if (this.onCountInTick) this.onCountInTick(0);
+      this._startPlaybackNow(targetPos);
+    }, Math.round(4 * beatMs));
+    this.countInTimeouts.push(startTid);
+  }
+
+  cancelCountIn() {
+    this.isCountingIn = false;
+    for (const tid of this.countInTimeouts) {
+      clearTimeout(tid);
+    }
+    this.countInTimeouts = [];
+    if (this.onCountInTick) this.onCountInTick(0);
+  }
+
+  _startPlaybackNow(startPos) {
+    this.pauseOffset = startPos;
+    this.lastScheduledBeatKey = null;
+
+    if (this.hasLoadedAudio && this.audioEl) {
+      this.audioEl.playbackRate = this.playbackRate;
+      this.audioEl.preservesPitch = true;
+      this.audioEl.mozPreservesPitch = true;
+      this.audioEl.webkitPreservesPitch = true;
+      if (Math.abs(this.audioEl.currentTime - startPos) > 0.03) {
+        this.audioEl.currentTime = startPos;
+      }
+      this.lastMediaTime = startPos;
+      this.lastMediaPerfMs = performance.now();
+      const playPromise = this.audioEl.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch((err) => console.warn("Audio play interrupted:", err));
+      }
+    } else {
+      this.synthStartTime = this.ctx.currentTime - (startPos / this.playbackRate);
     }
 
     this.isPlaying = true;
@@ -264,86 +289,162 @@ class AudioEngine {
   }
 
   pause() {
+    this.cancelCountIn();
     if (!this.isPlaying) return;
     this.pauseOffset = this.getCurrentTime();
-    this.stopSourceOnly();
+    if (this.hasLoadedAudio && this.audioEl) {
+      this.audioEl.pause();
+    }
     this.isPlaying = false;
     this.stopMetronome();
   }
 
   stop() {
-    this.stopSourceOnly();
+    this.cancelCountIn();
+    if (this.hasLoadedAudio && this.audioEl) {
+      this.audioEl.pause();
+      try {
+        this.audioEl.currentTime = 0;
+      } catch (e) {}
+    }
     this.isPlaying = false;
     this.pauseOffset = 0;
+    this.lastMediaTime = 0;
     this.stopMetronome();
   }
 
-  stopSourceOnly() {
-    if (this.sourceNode) {
-      try {
-        this.sourceNode.onended = null;
-        this.sourceNode.stop();
-        this.sourceNode.disconnect();
-      } catch (e) {}
-      this.sourceNode = null;
-    }
-  }
-
   seek(timeInSeconds) {
-    const wasPlaying = this.isPlaying;
-    if (wasPlaying) {
-      this.stopSourceOnly();
-    }
-    this.pauseOffset = Math.max(0, Math.min(timeInSeconds, this.duration || 9999));
-    if (wasPlaying) {
-      this.play(this.pauseOffset);
+    this.cancelCountIn();
+    const clamped = Math.max(0, Math.min(timeInSeconds, this.duration || 99999));
+    this.pauseOffset = clamped;
+    this.lastScheduledBeatKey = null;
+
+    if (this.hasLoadedAudio && this.audioEl) {
+      try {
+        this.audioEl.currentTime = clamped;
+      } catch (e) {}
+      this.lastMediaTime = clamped;
+      this.lastMediaPerfMs = performance.now();
+    } else if (this.ctx) {
+      this.synthStartTime = this.ctx.currentTime - (clamped / this.playbackRate);
     }
   }
 
   setSpeed(rate) {
-    this.playbackRate = rate;
-    if (this.isPlaying) {
-      const currentPos = this.getCurrentTime();
-      if (this.sourceNode) {
-        this.sourceNode.playbackRate.value = rate;
-      }
-      this.startTime = this.ctx.currentTime - (currentPos / rate);
+    const newRate = Math.max(0.25, Math.min(2.0, Number(rate) || 1.0));
+    // CRITICAL FIX: Read currentPos BEFORE updating this.playbackRate!
+    const currentPos = this.getCurrentTime();
+    this.playbackRate = newRate;
+
+    if (this.hasLoadedAudio && this.audioEl) {
+      this.audioEl.playbackRate = newRate;
+      this.audioEl.preservesPitch = true;
+      this.audioEl.mozPreservesPitch = true;
+      this.audioEl.webkitPreservesPitch = true;
+      this.lastMediaTime = this.audioEl.currentTime;
+      this.lastMediaPerfMs = performance.now();
+    } else if (this.isPlaying && this.ctx) {
+      this.synthStartTime = this.ctx.currentTime - (currentPos / newRate);
     }
   }
 
   getCurrentTime() {
-    if (!this.ctx) return 0;
     if (!this.isPlaying) return this.pauseOffset;
-    const elapsed = (this.ctx.currentTime - this.startTime) * this.playbackRate;
-    return Math.max(0, elapsed);
+
+    let rawTime = 0;
+    if (this.hasLoadedAudio && this.audioEl) {
+      const mediaT = this.audioEl.currentTime;
+      // Smooth 60FPS sub-frame interpolation between browser media time ticks (capped to ±45ms)
+      if (Math.abs(mediaT - this.lastMediaTime) > 0.001) {
+        this.lastMediaTime = mediaT;
+        this.lastMediaPerfMs = performance.now();
+        rawTime = mediaT;
+      } else {
+        const dtSec = Math.min(0.045, Math.max(0, (performance.now() - this.lastMediaPerfMs) / 1000.0));
+        rawTime = mediaT + (dtSec * this.playbackRate);
+      }
+      // Subtract browser output latency + user hardware latency so visuals align to ears
+      const latencyComp = (this.getEstimatedOutputLatencySec() + this.hardwareLatencySec) * this.playbackRate;
+      rawTime = Math.max(0, rawTime - latencyComp);
+    } else if (this.ctx) {
+      rawTime = Math.max(0, (this.ctx.currentTime - this.synthStartTime) * this.playbackRate);
+    }
+    return rawTime;
   }
 
-  // --- Native Web Audio Synthesized Metronome ---
+  // --- Dynamic Measure-Aware Synthesized Metronome ---
   setMetronome(enabled, bpm = 120) {
-    this.metronomeEnabled = enabled;
-    this.bpm = bpm;
-    if (enabled && this.isPlaying) {
+    this.metronomeEnabled = Boolean(enabled);
+    if (bpm) this.bpm = bpm;
+    if (this.metronomeEnabled && this.isPlaying) {
       this.startMetronome();
     } else {
       this.stopMetronome();
     }
   }
 
-  startMetronome() {
-    this.stopMetronome();
-    this.nextClickTime = this.ctx.currentTime;
-    this.currentBeat = 0;
-    this.scheduleMetronome();
+  setCountIn(enabled) {
+    this.countInEnabled = Boolean(enabled);
   }
 
-  scheduleMetronome() {
-    const secondsPerBeat = (60.0 / this.bpm) / this.playbackRate;
-    while (this.nextClickTime < this.ctx.currentTime + 0.1) {
-      this.playClick(this.nextClickTime, this.currentBeat === 0);
-      this.nextClickTime += secondsPerBeat;
-      this.currentBeat = (this.currentBeat + 1) % 4;
+  startMetronome() {
+    this.stopMetronome();
+    this.lastScheduledBeatKey = null;
+    this._scheduleMeasureMetronome();
+  }
+
+  _scheduleMeasureMetronome() {
+    if (!this.metronomeEnabled || !this.isPlaying || !this.ctx) return;
+
+    const nowAudio = this.getCurrentTime() + this.syncOffsetSec;
+    const lookaheadSongSec = 0.12 * this.playbackRate;
+    const windowEnd = nowAudio + lookaheadSongSec;
+
+    if (this.measures && this.measures.length > 0) {
+      // Find measures overlapping [nowAudio - 0.01, windowEnd]
+      for (let i = 0; i < this.measures.length; i++) {
+        const m = this.measures[i];
+        if (m.end_sec < nowAudio - 0.02) continue;
+        if (m.start_sec > windowEnd) break;
+
+        const sig = m.signature || [4, 4];
+        const num = Math.max(1, sig[0] || 4);
+        const den = sig[1] || 4;
+        // For compound meters (6/8, 9/8, 12/8) click dotted-quarter beats unless fast/slow
+        const beatsInMeasure = (den === 8 && num % 3 === 0 && num >= 6) ? (num / 3) : num;
+        const mDur = Math.max(0.05, m.end_sec - m.start_sec);
+
+        for (let b = 0; b < beatsInMeasure; b++) {
+          const beatSongT = m.start_sec + (b / beatsInMeasure) * mDur;
+          if (beatSongT >= nowAudio - 0.005 && beatSongT <= windowEnd) {
+            const key = `${m.index}_${b}`;
+            if (key !== this.lastScheduledBeatKey) {
+              this.lastScheduledBeatKey = key;
+              const delayRealSec = Math.max(0, (beatSongT - nowAudio) / this.playbackRate);
+              this.playClick(this.ctx.currentTime + delayRealSec, b === 0);
+            }
+          }
+        }
+      }
+    } else {
+      // Fallback uniform BPM click grid aligned to 0.0s
+      const secPerBeat = 60.0 / Math.max(40, this.bpm || 120);
+      const startBeatIdx = Math.max(0, Math.floor(nowAudio / secPerBeat));
+      const endBeatIdx = Math.ceil(windowEnd / secPerBeat);
+      for (let bIdx = startBeatIdx; bIdx <= endBeatIdx; bIdx++) {
+        const beatSongT = bIdx * secPerBeat;
+        if (beatSongT >= nowAudio - 0.005 && beatSongT <= windowEnd) {
+          const key = `u_${bIdx}`;
+          if (key !== this.lastScheduledBeatKey) {
+            this.lastScheduledBeatKey = key;
+            const delayRealSec = Math.max(0, (beatSongT - nowAudio) / this.playbackRate);
+            this.playClick(this.ctx.currentTime + delayRealSec, (bIdx % 4) === 0);
+          }
+        }
+      }
     }
-    this.clickTimerId = setTimeout(() => this.scheduleMetronome(), 25);
+
+    this.clickTimerId = setTimeout(() => this._scheduleMeasureMetronome(), 25);
   }
 
   stopMetronome() {
@@ -358,38 +459,50 @@ class AudioEngine {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(isAccent ? 1200 : 800, time);
-    
-    gain.gain.setValueAtTime(this.metronomeVolume, time);
-    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(isAccent ? 1320 : 880, time);
+
+    gain.gain.setValueAtTime(this.metronomeVolume * (isAccent ? 1.0 : 0.7), time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.035);
 
     osc.connect(gain);
     gain.connect(this.ctx.destination);
 
     osc.start(time);
-    osc.stop(time + 0.05);
+    osc.stop(time + 0.045);
   }
 
-  // --- Synthetic Realistic Drum Sound Generator for Interactive Hits ---
+  // --- Synthetic Low-Latency Drum Feedback for Alesis Nitro Mesh & Virtual Pads ---
   triggerSyntheticDrum(padCode, velocity = 100) {
     this.init();
     const now = this.ctx.currentTime;
-    const velFactor = Math.max(0.2, velocity / 127.0);
+    const velFactor = Math.max(0.2, Math.min(1.0, velocity / 127.0));
 
     if (padCode === 'KICK') {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      osc.frequency.setValueAtTime(130, now);
-      osc.frequency.exponentialRampToValueAtTime(30, now + 0.12);
+      osc.frequency.setValueAtTime(135, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.12);
       gain.gain.setValueAtTime(1.0 * velFactor, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
       osc.connect(gain);
       gain.connect(this.gainNode);
       osc.start(now);
-      osc.stop(now + 0.15);
+      osc.stop(now + 0.16);
+    } else if (padCode === 'SNARE_XSTICK') {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1450, now);
+      osc.frequency.exponentialRampToValueAtTime(650, now + 0.025);
+      gain.gain.setValueAtTime(0.75 * velFactor, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+      osc.connect(gain);
+      gain.connect(this.gainNode);
+      osc.start(now);
+      osc.stop(now + 0.04);
     } else if (padCode === 'SNARE' || padCode === 'SNARE_RIM') {
-      const bufferSize = this.ctx.sampleRate * 0.15;
+      const bufferSize = Math.floor(this.ctx.sampleRate * 0.15);
       const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
@@ -405,15 +518,16 @@ class AudioEngine {
 
       const osc = this.ctx.createOscillator();
       const oscGain = this.ctx.createGain();
-      osc.frequency.setValueAtTime(180, now);
-      oscGain.gain.setValueAtTime(0.5 * velFactor, now);
+      osc.frequency.setValueAtTime(padCode === 'SNARE_RIM' ? 240 : 185, now);
+      oscGain.gain.setValueAtTime(0.55 * velFactor, now);
       oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
       osc.connect(oscGain);
       oscGain.connect(this.gainNode);
       osc.start(now);
       osc.stop(now + 0.12);
     } else if (padCode.startsWith('HH')) {
-      const bufferSize = this.ctx.sampleRate * (padCode === 'HH_OPEN' ? 0.25 : 0.05);
+      const dur = padCode === 'HH_OPEN' ? 0.25 : 0.055;
+      const bufferSize = Math.floor(this.ctx.sampleRate * dur);
       const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
@@ -427,27 +541,27 @@ class AudioEngine {
 
       const gain = this.ctx.createGain();
       gain.gain.setValueAtTime(0.6 * velFactor, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + (padCode === 'HH_OPEN' ? 0.25 : 0.05));
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
       noise.connect(filter);
       filter.connect(gain);
       gain.connect(this.gainNode);
       noise.start(now);
     } else if (padCode.startsWith('TOM')) {
-      const freq = padCode === 'TOM1' ? 160 : padCode === 'TOM2' ? 120 : 90;
+      const freq = padCode === 'TOM1' ? 165 : padCode === 'TOM2' ? 125 : 88;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.4, now + 0.2);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.42, now + 0.2);
       gain.gain.setValueAtTime(0.9 * velFactor, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
       osc.connect(gain);
       gain.connect(this.gainNode);
       osc.start(now);
-      osc.stop(now + 0.22);
+      osc.stop(now + 0.23);
     } else if (padCode === 'CRASH' || padCode === 'RIDE') {
-      const dur = padCode === 'CRASH' ? 0.6 : 0.4;
-      const bufferSize = this.ctx.sampleRate * dur;
+      const dur = padCode === 'CRASH' ? 0.55 : 0.35;
+      const bufferSize = Math.floor(this.ctx.sampleRate * dur);
       const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
       const data = buffer.getChannelData(0);
       for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
@@ -456,10 +570,10 @@ class AudioEngine {
       noise.buffer = buffer;
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'highpass';
-      filter.frequency.setValueAtTime(4500, now);
+      filter.frequency.setValueAtTime(padCode === 'RIDE' ? 5800 : 4500, now);
 
       const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.7 * velFactor, now);
+      gain.gain.setValueAtTime(0.68 * velFactor, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
       noise.connect(filter);

@@ -1,0 +1,6 @@
+# Optional local ML/legacy dependencies (only needed if running ENABLE_DEMUCS=true locally)
+# Install PyTorch CPU first:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r backend/requirements-ml.txt
+demucs>=4.0.0
+PyGuitarPro>=0.8.0

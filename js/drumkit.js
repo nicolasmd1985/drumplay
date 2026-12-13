@@ -7,6 +7,7 @@ class DrumkitSVG {
   constructor(containerElement) {
     this.container = containerElement;
     this.pads = {};
+    this.lastGuideKey = '';
     this.renderSVG();
   }
 
@@ -128,7 +129,7 @@ class DrumkitSVG {
   triggerHitAnimation(padCode) {
     // Map alias pad codes to main SVG elements
     let targetCode = padCode;
-    if (padCode === 'SNARE_RIM') targetCode = 'SNARE';
+    if (padCode === 'SNARE_RIM' || padCode === 'SNARE_XSTICK') targetCode = 'SNARE';
     if (padCode === 'HH_OPEN') targetCode = 'HH_CLOSED';
 
     const padElem = this.pads[targetCode];
@@ -144,19 +145,23 @@ class DrumkitSVG {
   }
 
   setGuideIllumination(approachingNotes) {
-    // Reset guide states
-    Object.values(this.pads).forEach(elem => elem.classList.remove('guide-active'));
-
-    // Highlight approaching drum pads sutilly
-    approachingNotes.forEach(note => {
-      let code = note.pad_code;
-      if (code === 'SNARE_RIM') code = 'SNARE';
-      if (code === 'HH_OPEN') code = 'HH_CLOSED';
-
-      const padElem = this.pads[code];
-      if (padElem) {
-        padElem.classList.add('guide-active');
+    // Compute normalized target set and skip ALL DOM/SVG writes if unchanged (huge 60FPS CPU win!)
+    const activeCodes = new Set();
+    if (approachingNotes && approachingNotes.length) {
+      for (let i = 0; i < approachingNotes.length; i++) {
+        let code = approachingNotes[i].pad_code;
+        if (code === 'SNARE_RIM' || code === 'SNARE_XSTICK') code = 'SNARE';
+        if (code === 'HH_OPEN') code = 'HH_CLOSED';
+        if (this.pads[code]) activeCodes.add(code);
       }
-    });
+    }
+
+    const key = activeCodes.size ? Array.from(activeCodes).sort().join('|') : '';
+    if (key === this.lastGuideKey) return;
+    this.lastGuideKey = key;
+
+    for (const [code, elem] of Object.entries(this.pads)) {
+      elem.classList.toggle('guide-active', activeCodes.has(code));
+    }
   }
 }
