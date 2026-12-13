@@ -35,6 +35,11 @@ class AudioEngine {
     // Hardware audio latency compensation (persisted in localStorage by app.js)
     this.hardwareLatencySec = 0.0;
 
+    // Browser MIDI drum synthesizer (OFF/muted by default so real Alesis kits & backing song stay clean)
+    this.midiSynthEnabled = false;
+    this._noiseBuffer = null;
+    this._drumBus = null;
+
     // Dynamic Measure-Aware Metronome state
     this.metronomeEnabled = false;
     this.countInEnabled = false;
@@ -56,12 +61,23 @@ class AudioEngine {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.ctx = new AudioCtx({ latencyHint: 'interactive' });
+
+      // Soft dynamics bus for synthetic drums so simultaneous hits never clip over the song
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value = -10;
+      comp.knee.value = 12;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.002;
+      comp.release.value = 0.08;
+      comp.connect(this.ctx.destination);
+
       this.gainNode = this.ctx.createGain();
-      this.gainNode.gain.value = 0.9;
-      this.gainNode.connect(this.ctx.destination);
+      this.gainNode.gain.value = 0.65;
+      this.gainNode.connect(comp);
+      this._drumBus = comp;
 
       this.backingGainNode = this.ctx.createGain();
-      this.backingGainNode.gain.value = 0.85;
+      this.backingGainNode.gain.value = 0.9;
       this.backingGainNode.connect(this.ctx.destination);
     }
     if (this.ctx.state === 'suspended') {
@@ -387,6 +403,25 @@ class AudioEngine {
     this.countInEnabled = Boolean(enabled);
   }
 
+  setMidiSynthEnabled(enabled) {
+    this.midiSynthEnabled = Boolean(enabled);
+  }
+
+  _getNoiseBuffer() {
+    if (!this.ctx) return null;
+    if (this._noiseBuffer && this._noiseBuffer.sampleRate === this.ctx.sampleRate) {
+      return this._noiseBuffer;
+    }
+    const len = Math.floor(this.ctx.sampleRate * 1.0);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      ch[i] = Math.random() * 2 - 1;
+    }
+    this._noiseBuffer = buf;
+    return buf;
+  }
+
   startMetronome() {
     this.stopMetronome();
     this.lastScheduledBeatKey = null;
@@ -472,114 +507,189 @@ class AudioEngine {
     osc.stop(time + 0.045);
   }
 
-  // --- Synthetic Low-Latency Drum Feedback for Alesis Nitro Mesh & Virtual Pads ---
+  // --- Refined Low-Latency Acoustic/Electronic Drum Kit Feedback (Muted by Default) ---
   triggerSyntheticDrum(padCode, velocity = 100) {
+    if (!this.midiSynthEnabled) return;
     this.init();
+    if (!this.ctx || !this.gainNode) return;
+
     const now = this.ctx.currentTime;
-    const velFactor = Math.max(0.2, Math.min(1.0, velocity / 127.0));
+    const velFactor = Math.max(0.18, Math.min(1.0, (velocity / 127.0) ** 0.85));
+    const noiseBuf = this._getNoiseBuffer();
 
     if (padCode === 'KICK') {
+      // Warm acoustic-style punchy kick (sub sweep + damped low-mid beater click)
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      osc.frequency.setValueAtTime(135, now);
-      osc.frequency.exponentialRampToValueAtTime(34, now + 0.12);
-      gain.gain.setValueAtTime(1.0 * velFactor, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      osc.connect(gain);
-      gain.connect(this.gainNode);
-      osc.start(now);
-      osc.stop(now + 0.16);
-    } else if (padCode === 'SNARE_XSTICK') {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(1450, now);
-      osc.frequency.exponentialRampToValueAtTime(650, now + 0.025);
-      gain.gain.setValueAtTime(0.75 * velFactor, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
-      osc.connect(gain);
-      gain.connect(this.gainNode);
-      osc.start(now);
-      osc.stop(now + 0.04);
-    } else if (padCode === 'SNARE' || padCode === 'SNARE_RIM') {
-      const bufferSize = Math.floor(this.ctx.sampleRate * 0.15);
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = buffer;
-      const noiseGain = this.ctx.createGain();
-      noiseGain.gain.setValueAtTime(0.8 * velFactor, now);
-      noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
-      noise.connect(noiseGain);
-      noiseGain.connect(this.gainNode);
-      noise.start(now);
-
-      const osc = this.ctx.createOscillator();
-      const oscGain = this.ctx.createGain();
-      osc.frequency.setValueAtTime(padCode === 'SNARE_RIM' ? 240 : 185, now);
-      oscGain.gain.setValueAtTime(0.55 * velFactor, now);
-      oscGain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
-      osc.connect(oscGain);
-      oscGain.connect(this.gainNode);
-      osc.start(now);
-      osc.stop(now + 0.12);
-    } else if (padCode.startsWith('HH')) {
-      const dur = padCode === 'HH_OPEN' ? 0.25 : 0.055;
-      const bufferSize = Math.floor(this.ctx.sampleRate * dur);
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = buffer;
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'highpass';
-      filter.frequency.setValueAtTime(7000, now);
-
-      const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.6 * velFactor, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-      noise.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.gainNode);
-      noise.start(now);
-    } else if (padCode.startsWith('TOM')) {
-      const freq = padCode === 'TOM1' ? 165 : padCode === 'TOM2' ? 125 : 88;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.42, now + 0.2);
-      gain.gain.setValueAtTime(0.9 * velFactor, now);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(125, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.055);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.18);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.95 * velFactor, now + 0.003);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
       osc.connect(gain);
       gain.connect(this.gainNode);
       osc.start(now);
-      osc.stop(now + 0.23);
-    } else if (padCode === 'CRASH' || padCode === 'RIDE') {
-      const dur = padCode === 'CRASH' ? 0.55 : 0.35;
-      const bufferSize = Math.floor(this.ctx.sampleRate * dur);
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      osc.stop(now + 0.24);
 
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = buffer;
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'highpass';
-      filter.frequency.setValueAtTime(padCode === 'RIDE' ? 5800 : 4500, now);
-
+      if (noiseBuf) {
+        const click = this.ctx.createBufferSource();
+        click.buffer = noiseBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1400, now);
+        bp.Q.value = 1.2;
+        const cg = this.ctx.createGain();
+        cg.gain.setValueAtTime(0.28 * velFactor, now);
+        cg.gain.exponentialRampToValueAtTime(0.001, now + 0.016);
+        click.connect(bp);
+        bp.connect(cg);
+        cg.connect(this.gainNode);
+        click.start(now, 0, 0.02);
+      }
+    } else if (padCode === 'SNARE_XSTICK') {
+      // Woody rim cross-stick click
+      const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.68 * velFactor, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-
-      noise.connect(filter);
-      filter.connect(gain);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1120, now);
+      osc.frequency.exponentialRampToValueAtTime(480, now + 0.022);
+      gain.gain.setValueAtTime(0.55 * velFactor, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+      osc.connect(gain);
       gain.connect(this.gainNode);
-      noise.start(now);
+      osc.start(now);
+      osc.stop(now + 0.038);
+    } else if (padCode === 'SNARE' || padCode === 'SNARE_RIM') {
+      // Filtered crisp snare wires (bandpass + highpass removes harsh raw static!)
+      if (noiseBuf) {
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = noiseBuf;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(1050, now);
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(padCode === 'SNARE_RIM' ? 7200 : 5800, now);
+        const ng = this.ctx.createGain();
+        ng.gain.setValueAtTime(0.001, now);
+        ng.gain.linearRampToValueAtTime(0.55 * velFactor, now + 0.002);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.145);
+        noise.connect(hp);
+        hp.connect(lp);
+        lp.connect(ng);
+        ng.connect(this.gainNode);
+        noise.start(now, 0, 0.16);
+      }
+
+      // Snare drum shell body (pitched drop 220 -> 142 Hz)
+      const osc = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      osc.type = 'triangle';
+      const baseHz = padCode === 'SNARE_RIM' ? 265 : 210;
+      osc.frequency.setValueAtTime(baseHz, now);
+      osc.frequency.exponentialRampToValueAtTime(baseHz * 0.66, now + 0.065);
+      og.gain.setValueAtTime(0.58 * velFactor, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+      osc.connect(og);
+      og.connect(this.gainNode);
+      osc.start(now);
+      osc.stop(now + 0.11);
+    } else if (padCode.startsWith('HH')) {
+      const isOpen = padCode === 'HH_OPEN';
+      const isPedal = padCode === 'HH_PEDAL';
+      const dur = isOpen ? 0.28 : (isPedal ? 0.065 : 0.048);
+
+      if (noiseBuf) {
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = noiseBuf;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(isPedal ? 5200 : 6800, now);
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'peaking';
+        bp.frequency.setValueAtTime(9200, now);
+        bp.gain.value = 3.5;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime((isOpen ? 0.34 : 0.30) * velFactor, now + 0.002);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        noise.connect(hp);
+        hp.connect(bp);
+        bp.connect(gain);
+        gain.connect(this.gainNode);
+        noise.start(now, 0, dur + 0.015);
+      }
+    } else if (padCode.startsWith('TOM')) {
+      // Tuned mesh tom with natural shell resonance + soft attack
+      const freq = padCode === 'TOM1' ? 195 : padCode === 'TOM2' ? 148 : 104;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.54, now + 0.19);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.72 * velFactor, now + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain);
+      gain.connect(this.gainNode);
+      osc.start(now);
+      osc.stop(now + 0.26);
+
+      if (noiseBuf) {
+        const atk = this.ctx.createBufferSource();
+        atk.buffer = noiseBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(freq * 6, now);
+        bp.Q.value = 1.4;
+        const ag = this.ctx.createGain();
+        ag.gain.setValueAtTime(0.18 * velFactor, now);
+        ag.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+        atk.connect(bp);
+        bp.connect(ag);
+        ag.connect(this.gainNode);
+        atk.start(now, 0, 0.025);
+      }
+    } else if (padCode === 'CRASH' || padCode === 'RIDE') {
+      const isRide = padCode === 'RIDE';
+      const dur = isRide ? 0.36 : 0.68;
+      if (noiseBuf) {
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = noiseBuf;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(isRide ? 5200 : 3800, now);
+        const lp = this.ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(11500, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime((isRide ? 0.26 : 0.38) * velFactor, now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        noise.connect(hp);
+        hp.connect(lp);
+        lp.connect(gain);
+        gain.connect(this.gainNode);
+        noise.start(now, 0, dur + 0.02);
+      }
+
+      // Subtle metallic bell shimmer (gives Ride a clean ping & Crash a bronze ring)
+      const bell = this.ctx.createOscillator();
+      const bg = this.ctx.createGain();
+      bell.type = 'sine';
+      bell.frequency.setValueAtTime(isRide ? 3320 : 2480, now);
+      bg.gain.setValueAtTime((isRide ? 0.14 : 0.07) * velFactor, now);
+      bg.gain.exponentialRampToValueAtTime(0.001, now + (isRide ? 0.18 : 0.24));
+      bell.connect(bg);
+      bg.connect(this.gainNode);
+      bell.start(now);
+      bell.stop(now + 0.26);
     }
   }
 }

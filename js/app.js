@@ -25,6 +25,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const hwLatencyInput = document.getElementById('hwLatencyInput');
   const metronomeToggle = document.getElementById('metronomeToggle');
   const countInToggle = document.getElementById('countInToggle');
+  const midiAudioToggle = document.getElementById('midiAudioToggle');
+  const midiAudioIcon = document.getElementById('midiAudioIcon');
   const waitModeToggle = document.getElementById('waitModeToggle');
   const loopToggle = document.getElementById('loopToggle');
   const loopMeasureInputs = document.getElementById('loopMeasureInputs');
@@ -114,9 +116,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   window.addEventListener('resize', markDirty);
 
-  // LocalStorage keys for persistent hardware latency & per-song fine offset
+  // LocalStorage keys for persistent hardware latency, MIDI synth audio & per-song fine offset
   const LS_HW_LATENCY_KEY = 'drumplay_hw_latency_ms';
+  const LS_MIDI_SYNTH_KEY = 'drumplay_midi_synth_enabled';
   const LS_SONG_OFFSET_PREFIX = 'drumplay_song_offset_';
+
+  function loadMidiSynthPreference() {
+    // Muted (OFF) by default so users hear the real song + their Alesis Nitro Mesh module cleanly
+    const enabled = localStorage.getItem(LS_MIDI_SYNTH_KEY) === 'true';
+    audio.setMidiSynthEnabled(enabled);
+    if (midiAudioToggle) midiAudioToggle.checked = enabled;
+    if (midiAudioIcon) midiAudioIcon.textContent = enabled ? '🔊' : '🔇';
+  }
 
   function loadHardwareLatency() {
     const saved = parseInt(localStorage.getItem(LS_HW_LATENCY_KEY) || '0', 10);
@@ -151,6 +162,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   loadHardwareLatency();
+  loadMidiSynthPreference();
 
   if (hwLatencyInput) {
     hwLatencyInput.addEventListener('change', () => {
@@ -570,6 +582,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (countInToggle) {
     countInToggle.addEventListener('change', (e) => {
       audio.setCountIn(e.target.checked);
+    });
+  }
+
+  if (midiAudioToggle) {
+    midiAudioToggle.addEventListener('change', (e) => {
+      const enabled = Boolean(e.target.checked);
+      audio.setMidiSynthEnabled(enabled);
+      if (midiAudioIcon) midiAudioIcon.textContent = enabled ? '🔊' : '🔇';
+      try { localStorage.setItem(LS_MIDI_SYNTH_KEY, enabled ? 'true' : 'false'); } catch (err) {}
     });
   }
 
